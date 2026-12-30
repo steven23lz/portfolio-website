@@ -3,158 +3,288 @@
 @tailwind utilities;
 
 /* =====================================================
-   GEIST PIXEL SQUARE FONT (VERCEL CDN)
-   ===================================================== */
-@font-face {
-  font-family: "Geist Pixel";
-  src: url("https://cdn.jsdelivr.net/gh/vercel/geist-pixel-font@main/fonts/webfonts/GeistPixel-Square.woff2")
-    format("woff2");
-  font-display: swap;
-}
-
-/* =====================================================
-   BRYL-MINIMAL-DESIGN MONOCHROME TOKEN SYSTEM
+   ARCHITECTURAL ENGINEERING ATELIER — DESIGN TOKENS
+   WCAG 2.1 AA / AAA Verified Light & Dark Token System
    Modern Web Guidance: dark-mode, dark-mode-toggle, color
    ===================================================== */
 :root {
-  /* Light Theme RGB Channels (Paper White & True Ink) */
-  --bg: 255 255 255;
-  --ink: 10 10 10;
-  --g50: 250 250 250;
-  --g100: 245 245 245;
-  --g200: 233 233 233;
-  --g300: 212 212 212;
-  --g400: 163 163 163;
-  --g500: 115 115 115;
-  --g600: 82 82 82;
-  --g700: 64 64 64;
-  --g800: 38 38 38;
-  --g900: 23 23 23;
-  --g950: 10 10 10;
-  --halftone: rgba(10, 10, 10, 0.9);
-  --sel-bg: #0a0a0a;
-  --sel-fg: #ffffff;
+  /* Motion */
+  --ease-architectural: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Semantic Surface Tokens for light-dark() & fallbacks */
-  --surface-page-light: #ffffff;
-  --surface-page-dark: #0c0c0f;
-  --surface-card-light: #fafafa;
-  --surface-card-dark: #18181b;
-  --text-ink-light: #0a0a0a;
-  --text-ink-dark: #f4f4f5;
-  --border-hairline-light: #e9e9e9;
-  --border-hairline-dark: #2a2a30;
-  --scrollbar-track-light: #f5f5f5;
-  --scrollbar-track-dark: #121216;
-  --scrollbar-thumb-light: #a3a3a3;
-  --scrollbar-thumb-dark: #3a3a42;
+  /* Light Mode RGB Channels ("Warm Alabaster & Drafting Ink") */
+  --canvas-rgb: 245 242 235;
+  --surface-rgb: 255 255 255;
+  --surface-alt-rgb: 237 233 224;
+  --ink-rgb: 20 20 19;
+  --ink-secondary-rgb: 82 80 75;
+  --ink-muted-rgb: 99 96 90;
+  --accent-rgb: 184 59 20;
+  --accent-hover-rgb: 154 47 14;
+  --accent-fg-rgb: 255 255 255;
+  --line-subtle-rgb: 222 217 206;
+  --line-strong-rgb: 131 126 117;
+  --status-ok-rgb: 22 101 52;
 
-  --surface-page: var(--surface-page-light);
-  --surface-card: var(--surface-card-light);
-  --text-ink: var(--text-ink-light);
-  --border-hairline: var(--border-hairline-light);
+  /* Compatibility RGB aliases for 3D palette bridge */
+  --bg: var(--canvas-rgb);
+  --ink: var(--ink-rgb);
+
+  /* Explicit Light & Dark Hex Pairs */
+  --bg-canvas-light: #f5f2eb;
+  --bg-canvas-dark: #0e0e0d;
+  --bg-surface-light: #ffffff;
+  --bg-surface-dark: #171715;
+  --bg-surface-alt-light: #ede9e0;
+  --bg-surface-alt-dark: #1f1e1c;
+  --text-primary-light: #141413;
+  --text-primary-dark: #f2efe9;
+  --text-secondary-light: #52504b;
+  --text-secondary-dark: #a8a39a;
+  --text-muted-light: #63605a;
+  --text-muted-dark: #948f86;
+  --accent-light: #b83b14;
+  --accent-dark: #eb6a3e;
+  --accent-hover-light: #9a2f0e;
+  --accent-hover-dark: #f27f56;
+  --accent-fg-light: #ffffff;
+  --accent-fg-dark: #111110;
+  --border-subtle-light: #ded9ce;
+  --border-subtle-dark: #272623;
+  --border-strong-light: #837e75;
+  --border-strong-dark: #6b6760;
+  --status-available-light: #166534;
+  --status-available-dark: #4ade80;
+  --scrollbar-track-light: #ede9e0;
+  --scrollbar-track-dark: #171715;
+  --scrollbar-thumb-light: #837e75;
+  --scrollbar-thumb-dark: #4a4843;
+
+  /* Resolved Semantic Hex Tokens (Light default) */
+  --bg-canvas: var(--bg-canvas-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-surface-alt: var(--bg-surface-alt-light);
+  --surface-card: var(--bg-surface);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --text-muted: var(--text-muted-light);
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-hover-light);
+  --accent-fg: var(--accent-fg-light);
+  --border-subtle: var(--border-subtle-light);
+  --border-strong: var(--border-strong-light);
+  --status-available: var(--status-available-light);
   --scrollbar-track: var(--scrollbar-track-light);
   --scrollbar-thumb: var(--scrollbar-thumb-light);
 
-  /* Fallback for browsers without light-dark() when OS prefers dark */
-  @media (prefers-color-scheme: dark) {
-    --surface-page: var(--surface-page-dark);
-    --surface-card: var(--surface-card-dark);
-    --text-ink: var(--text-ink-dark);
-    --border-hairline: var(--border-hairline-dark);
+  color-scheme: light dark;
+  accent-color: var(--accent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  interpolate-size: allow-keywords;
+  view-transition-name: none;
+}
+
+/* Fallback for browsers without light-dark() and RGB channels when OS prefers dark */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas-rgb: 14 14 13;
+    --surface-rgb: 23 23 21;
+    --surface-alt-rgb: 31 30 28;
+    --ink-rgb: 242 239 233;
+    --ink-secondary-rgb: 168 163 154;
+    --ink-muted-rgb: 148 143 134;
+    --accent-rgb: 235 106 62;
+    --accent-hover-rgb: 242 127 86;
+    --accent-fg-rgb: 17 17 16;
+    --line-subtle-rgb: 39 38 35;
+    --line-strong-rgb: 107 103 96;
+    --status-ok-rgb: 74 222 128;
+
+    --bg-canvas: var(--bg-canvas-dark);
+    --bg-surface: var(--bg-surface-dark);
+    --bg-surface-alt: var(--bg-surface-alt-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
+    --text-muted: var(--text-muted-dark);
+    --accent: var(--accent-dark);
+    --accent-hover: var(--accent-hover-dark);
+    --accent-fg: var(--accent-fg-dark);
+    --border-subtle: var(--border-subtle-dark);
+    --border-strong: var(--border-strong-dark);
+    --status-available: var(--status-available-dark);
     --scrollbar-track: var(--scrollbar-track-dark);
     --scrollbar-thumb: var(--scrollbar-thumb-dark);
   }
+}
 
-  /* Modern light-dark() automatic resolution */
-  @supports (color: light-dark(white, black)) {
-    --surface-page: light-dark(var(--surface-page-light), var(--surface-page-dark));
-    --surface-card: light-dark(var(--surface-card-light), var(--surface-card-dark));
-    --text-ink: light-dark(var(--text-ink-light), var(--text-ink-dark));
-    --border-hairline: light-dark(var(--border-hairline-light), var(--border-hairline-dark));
+/* Modern light-dark() automatic resolution following computed color-scheme */
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+    --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+    --bg-surface-alt: light-dark(var(--bg-surface-alt-light), var(--bg-surface-alt-dark));
+    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+    --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+    --accent-fg: light-dark(var(--accent-fg-light), var(--accent-fg-dark));
+    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --status-available: light-dark(var(--status-available-light), var(--status-available-dark));
     --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
     --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
   }
-
-  color-scheme: light dark;
-  accent-color: rgb(var(--ink));
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-  view-transition-name: none;
-
-  /* Synchronize <meta name="color-scheme"> attribute changes */
-  &:has(> head > meta[name="color-scheme"][content="dark"]) {
-    color-scheme: dark;
-    --bg: 12 12 15;
-    --ink: 244 244 245;
-    --g50: 24 24 27;
-    --g100: 30 30 34;
-    --g200: 42 42 48;
-    --g300: 58 58 66;
-    --g400: 138 138 146;
-    --g500: 160 160 168;
-    --g600: 184 184 192;
-    --g700: 206 206 212;
-    --g800: 228 228 232;
-    --g900: 240 240 243;
-    --g950: 250 250 250;
-    --halftone: rgba(244, 244, 245, 0.42);
-    --sel-bg: #fafafa;
-    --sel-fg: #0a0a0a;
-  }
-
-  &:has(> head > meta[name="color-scheme"][content="light"]) {
-    color-scheme: light;
-    --bg: 255 255 255;
-    --ink: 10 10 10;
-    --g50: 250 250 250;
-    --g100: 245 245 245;
-    --g200: 233 233 233;
-    --g300: 212 212 212;
-    --g400: 163 163 163;
-    --g500: 115 115 115;
-    --g600: 82 82 82;
-    --g700: 64 64 64;
-    --g800: 38 38 38;
-    --g900: 23 23 23;
-    --g950: 10 10 10;
-    --halftone: rgba(10, 10, 10, 0.9);
-    --sel-bg: #0a0a0a;
-    --sel-fg: #ffffff;
-  }
 }
 
-html.dark {
-  --bg: 12 12 15;
-  --ink: 244 244 245;
-  --g50: 24 24 27;
-  --g100: 30 30 34;
-  --g200: 42 42 48;
-  --g300: 58 58 66;
-  --g400: 138 138 146;
-  --g500: 160 160 168;
-  --g600: 184 184 192;
-  --g700: 206 206 212;
-  --g800: 228 228 232;
-  --g900: 240 240 243;
-  --g950: 250 250 250;
-  --halftone: rgba(244, 244, 245, 0.42);
-  --sel-bg: #fafafa;
-  --sel-fg: #0a0a0a;
+/* Synchronize explicit <meta name="color-scheme"> overrides */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
   color-scheme: dark;
+  --canvas-rgb: 14 14 13;
+  --surface-rgb: 23 23 21;
+  --surface-alt-rgb: 31 30 28;
+  --ink-rgb: 242 239 233;
+  --ink-secondary-rgb: 168 163 154;
+  --ink-muted-rgb: 148 143 134;
+  --accent-rgb: 235 106 62;
+  --accent-hover-rgb: 242 127 86;
+  --accent-fg-rgb: 17 17 16;
+  --line-subtle-rgb: 39 38 35;
+  --line-strong-rgb: 107 103 96;
+  --status-ok-rgb: 74 222 128;
+
+  --bg-canvas: var(--bg-canvas-dark);
+  --bg-surface: var(--bg-surface-dark);
+  --bg-surface-alt: var(--bg-surface-alt-dark);
+  --text-primary: var(--text-primary-dark);
+  --text-secondary: var(--text-secondary-dark);
+  --text-muted: var(--text-muted-dark);
+  --accent: var(--accent-dark);
+  --accent-hover: var(--accent-hover-dark);
+  --accent-fg: var(--accent-fg-dark);
+  --border-subtle: var(--border-subtle-dark);
+  --border-strong: var(--border-strong-dark);
+  --status-available: var(--status-available-dark);
+  --scrollbar-track: var(--scrollbar-track-dark);
+  --scrollbar-thumb: var(--scrollbar-thumb-dark);
 }
 
-/* Forced Colors Mode accessibility support (Modern Web Guidance: color) */
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+  --canvas-rgb: 245 242 235;
+  --surface-rgb: 255 255 255;
+  --surface-alt-rgb: 237 233 224;
+  --ink-rgb: 20 20 19;
+  --ink-secondary-rgb: 82 80 75;
+  --ink-muted-rgb: 99 96 90;
+  --accent-rgb: 184 59 20;
+  --accent-hover-rgb: 154 47 14;
+  --accent-fg-rgb: 255 255 255;
+  --line-subtle-rgb: 222 217 206;
+  --line-strong-rgb: 131 126 117;
+  --status-ok-rgb: 22 101 52;
+
+  --bg-canvas: var(--bg-canvas-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-surface-alt: var(--bg-surface-alt-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --text-muted: var(--text-muted-light);
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-hover-light);
+  --accent-fg: var(--accent-fg-light);
+  --border-subtle: var(--border-subtle-light);
+  --border-strong: var(--border-strong-light);
+  --status-available: var(--status-available-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+}
+
+/* Explicit class & data-theme sync for Tailwind dark: and older browser parity */
+html.dark {
+  color-scheme: dark;
+  --canvas-rgb: 14 14 13;
+  --surface-rgb: 23 23 21;
+  --surface-alt-rgb: 31 30 28;
+  --ink-rgb: 242 239 233;
+  --ink-secondary-rgb: 168 163 154;
+  --ink-muted-rgb: 148 143 134;
+  --accent-rgb: 235 106 62;
+  --accent-hover-rgb: 242 127 86;
+  --accent-fg-rgb: 17 17 16;
+  --line-subtle-rgb: 39 38 35;
+  --line-strong-rgb: 107 103 96;
+  --status-ok-rgb: 74 222 128;
+
+  --bg-canvas: var(--bg-canvas-dark);
+  --bg-surface: var(--bg-surface-dark);
+  --bg-surface-alt: var(--bg-surface-alt-dark);
+  --text-primary: var(--text-primary-dark);
+  --text-secondary: var(--text-secondary-dark);
+  --text-muted: var(--text-muted-dark);
+  --accent: var(--accent-dark);
+  --accent-hover: var(--accent-hover-dark);
+  --accent-fg: var(--accent-fg-dark);
+  --border-subtle: var(--border-subtle-dark);
+  --border-strong: var(--border-strong-dark);
+  --status-available: var(--status-available-dark);
+  --scrollbar-track: var(--scrollbar-track-dark);
+  --scrollbar-thumb: var(--scrollbar-thumb-dark);
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --canvas-rgb: 245 242 235;
+  --surface-rgb: 255 255 255;
+  --surface-alt-rgb: 237 233 224;
+  --ink-rgb: 20 20 19;
+  --ink-secondary-rgb: 82 80 75;
+  --ink-muted-rgb: 99 96 90;
+  --accent-rgb: 184 59 20;
+  --accent-hover-rgb: 154 47 14;
+  --accent-fg-rgb: 255 255 255;
+  --line-subtle-rgb: 222 217 206;
+  --line-strong-rgb: 131 126 117;
+  --status-ok-rgb: 22 101 52;
+
+  --bg-canvas: var(--bg-canvas-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-surface-alt: var(--bg-surface-alt-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --text-muted: var(--text-muted-light);
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-hover-light);
+  --accent-fg: var(--accent-fg-light);
+  --border-subtle: var(--border-subtle-light);
+  --border-strong: var(--border-strong-light);
+  --status-available: var(--status-available-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+}
+
+/* Forced Colors Mode accessibility support */
 @media (forced-colors: active) {
-  :root {
-    --surface-page: Canvas;
+  :root,
+  html.dark,
+  html[data-theme="light"] {
+    --bg-canvas: Canvas;
+    --bg-surface: Canvas;
+    --bg-surface-alt: Canvas;
     --surface-card: Canvas;
-    --text-ink: CanvasText;
-    --border-hairline: CanvasText;
+    --text-primary: CanvasText;
+    --text-secondary: CanvasText;
+    --text-muted: GrayText;
+    --accent: Highlight;
+    --accent-hover: Highlight;
+    --accent-fg: HighlightText;
+    --border-subtle: CanvasText;
+    --border-strong: CanvasText;
+    --status-available: Highlight;
   }
 }
 
-/* Legacy scrollbar fallback for older WebKit */
+/* Legacy scrollbar fallback for older WebKit (never transition scrollbar-color) */
 @supports not (scrollbar-color: auto) {
   ::-webkit-scrollbar {
     width: 8px;
@@ -169,38 +299,50 @@ html.dark {
   }
 }
 
+/* =====================================================
+   BASE DOCUMENT & ACCESSIBILITY DEFAULTS
+   ===================================================== */
 html {
-  background-color: rgb(var(--bg));
+  background-color: rgb(var(--canvas-rgb));
   scroll-behavior: smooth;
-  @media (prefers-reduced-motion: reduce) {
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
     scroll-behavior: auto;
   }
 }
 
 body {
-  background-color: rgb(var(--bg));
-  color: rgb(var(--ink));
+  background-color: rgb(var(--canvas-rgb));
+  color: rgb(var(--ink-rgb));
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: var(--sel-bg);
-  color: var(--sel-fg);
+  background: var(--accent);
+  color: var(--accent-fg);
 }
 
-/* Coordinated color crossfade during a theme switch */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Smooth theme crossfade (excludes scrollbar-color to prevent WebKit flicker) */
 html.theme-anim,
 html.theme-anim *,
 html.theme-anim *::before,
 html.theme-anim *::after {
-  transition:
-    background-color 0.4s ease,
-    border-color 0.4s ease,
-    color 0.4s ease,
-    fill 0.4s ease,
-    stroke 0.4s ease,
-    box-shadow 0.4s ease !important;
+  transition-property: background-color, border-color, color, fill, stroke !important;
+  transition-duration: 0.28s !important;
+  transition-timing-function: var(--ease-architectural) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -212,15 +354,25 @@ html.theme-anim *::after {
   }
 }
 
-a,
-button {
-  transition:
-    color 0.2s ease,
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    opacity 0.2s ease,
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+/* Subtle availability indicator pulse */
+@keyframes status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.status-dot-pulse {
+  animation: status-pulse 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-dot-pulse {
+    animation: none;
+  }
 }
 
 /* =====================================================
@@ -233,10 +385,10 @@ button {
   left: 0;
   width: 100%;
   height: 2px;
-  background: rgb(var(--ink));
+  background: var(--accent);
   transform-origin: 0 50%;
   transform: scaleX(0);
-  z-index: 2000;
+  z-index: 60;
   pointer-events: none;
 }
 
@@ -259,328 +411,6 @@ button {
 }
 
 /* =====================================================
-   HALFTONE DOT TEXTURE & MASKS (BRYL SIGNATURE)
-   ===================================================== */
-.halftone {
-  background-image: radial-gradient(circle at center, var(--halftone) 1px, transparent 1.6px);
-  background-size: 9px 9px;
-}
-.halftone-dense {
-  background-image: radial-gradient(circle at center, var(--halftone) 1px, transparent 1.6px);
-  background-size: 6px 6px;
-}
-.halftone-wide {
-  background-image: radial-gradient(circle at center, var(--halftone) 1px, transparent 1.6px);
-  background-size: 13px 13px;
-}
-.halftone-fine {
-  background-image: radial-gradient(circle at center, var(--halftone) 0.8px, transparent 1.3px);
-  background-size: 5px 5px;
-}
-
-html.dark .halftone,
-html.dark .halftone-dense,
-html.dark .halftone-wide {
-  background-image: radial-gradient(circle at center, var(--halftone) 1px, transparent 1.6px);
-}
-html.dark .halftone-fine {
-  background-image: radial-gradient(circle at center, var(--halftone) 0.8px, transparent 1.3px);
-}
-
-.mask-tr {
-  -webkit-mask-image: radial-gradient(ellipse 80% 80% at 100% 0%, #000 0%, transparent 65%);
-  mask-image: radial-gradient(ellipse 80% 80% at 100% 0%, #000 0%, transparent 65%);
-}
-.mask-bl {
-  -webkit-mask-image: radial-gradient(ellipse 80% 80% at 0% 100%, #000 0%, transparent 65%);
-  mask-image: radial-gradient(ellipse 80% 80% at 0% 100%, #000 0%, transparent 65%);
-}
-.mask-l {
-  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 0% 50%, #000 0%, transparent 70%);
-  mask-image: radial-gradient(ellipse 70% 60% at 0% 50%, #000 0%, transparent 70%);
-}
-.mask-circle {
-  -webkit-mask-image: radial-gradient(circle at center, #000 35%, transparent 70%);
-  mask-image: radial-gradient(circle at center, #000 35%, transparent 70%);
-}
-.mask-fade-x {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
-}
-.mask-up {
-  -webkit-mask-image: linear-gradient(to top, #000, transparent 80%);
-  mask-image: linear-gradient(to top, #000, transparent 80%);
-}
-.mask-down {
-  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
-  mask-image: linear-gradient(to bottom, #000, transparent);
-}
-
-/* Edge-fade hairline divider (from bryllim.com/projects) */
-.edge-fade-divider,
-.project-stack > * + * {
-  position: relative;
-}
-.edge-fade-divider::before,
-.project-stack > * + *::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgb(var(--g200)) 14%,
-    rgb(var(--g200)) 86%,
-    transparent
-  );
-}
-
-/* =====================================================
-   SIDEBAR THEME SWITCHER & PRESENCE
-   ===================================================== */
-.theme-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid rgb(var(--g200));
-  border-radius: 9999px;
-  background: rgb(var(--bg));
-}
-.theme-opt {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 9999px;
-  color: rgb(var(--g400));
-  cursor: pointer;
-  transition:
-    color 0.2s ease,
-    background-color 0.2s ease;
-}
-.theme-opt:hover {
-  color: rgb(var(--ink));
-}
-.theme-opt.is-active {
-  background: rgb(var(--g100));
-  color: rgb(var(--ink));
-}
-.theme-opt svg {
-  width: 13px;
-  height: 13px;
-}
-
-.presence-avatar {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  flex: none;
-  object-fit: cover;
-  background: rgb(var(--g100));
-  box-shadow:
-    0 0 0 1.5px rgb(var(--bg)),
-    0 0 0 2.5px rgb(var(--g200));
-}
-.presence-label {
-  font-family: "Geist Pixel", "Geist Mono", monospace;
-}
-.presence-num {
-  font-weight: 700;
-  color: rgb(var(--ink));
-}
-
-@keyframes blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.25;
-  }
-}
-.pulse-dot {
-  animation: blink 1.8s ease-in-out infinite;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-/* =====================================================
-   HERO INTRO COPY & INLINE TAG CHIPS (BRYL SIGNATURE)
-   ===================================================== */
-.rec-quote {
-  font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
-}
-
-.intro-copy {
-  line-height: 2.15;
-}
-.intro-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-  padding: 0.14em 0.62em;
-  border-radius: 999px;
-  background: rgb(var(--g100));
-  border: 1px solid rgb(var(--g200) / 0.8);
-  color: rgb(var(--ink));
-  font-weight: 500;
-  line-height: 1.45;
-  white-space: nowrap;
-}
-.intro-tag svg {
-  width: 1em;
-  height: 1em;
-  flex: none;
-}
-
-.intro-ai {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  color: rgb(var(--ink));
-  font-weight: 500;
-  white-space: nowrap;
-}
-.intro-logos {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2em 0.15em;
-  vertical-align: middle;
-}
-.intro-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75em;
-  height: 1.75em;
-  border-radius: 0.48em;
-  background: rgb(var(--g100));
-  border: 1px solid rgb(var(--g200));
-  color: rgb(var(--ink));
-  box-shadow: 0 2px 5px rgb(0 0 0 / 0.14);
-  transform: rotate(-10deg);
-  font-size: 0.82em;
-}
-.intro-logo + .intro-logo {
-  margin-left: -0.38em;
-}
-.intro-logo:nth-child(2) {
-  transform: rotate(8deg);
-}
-.intro-logo:nth-child(3) {
-  transform: rotate(-6deg);
-}
-.intro-logo:nth-child(4) {
-  transform: rotate(10deg);
-}
-
-/* =====================================================
-   SPOTLIGHT 3-CARD FAN DECK (BRYL SIGNATURE)
-   ===================================================== */
-.deck {
-  position: relative;
-  height: 22.5rem;
-  margin-inline: calc(50% - 50vw);
-  overflow-x: clip;
-  overflow-y: visible;
-}
-@supports not (overflow-x: clip) {
-  .deck {
-    overflow-x: hidden;
-  }
-}
-@media (min-width: 640px) {
-  .deck {
-    height: 21rem;
-  }
-}
-@media (min-width: 768px) {
-  .deck {
-    margin-inline: 0;
-    overflow: visible;
-  }
-}
-
-.deck-card {
-  position: absolute;
-  top: 0.5rem;
-  left: 50%;
-  width: 18.5rem;
-  margin-left: -9.25rem;
-  transform-origin: center bottom;
-  transition:
-    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.35s ease,
-    border-color 0.25s ease;
-  will-change: transform;
-  outline: none;
-}
-@media (min-width: 640px) {
-  .deck-card {
-    width: 21.5rem;
-    margin-left: -10.75rem;
-  }
-}
-
-.deck-card.is-center {
-  transform: translateY(0) rotate(0deg) scale(1);
-  z-index: 30;
-  box-shadow: 0 26px 55px -22px rgba(0, 0, 0, 0.32);
-}
-.deck-card.is-left {
-  transform: translateX(-42%) translateY(14px) rotate(-14deg) scale(0.88);
-  z-index: 10;
-  box-shadow: 0 16px 32px -18px rgba(0, 0, 0, 0.25);
-  cursor: pointer;
-}
-.deck-card.is-right {
-  transform: translateX(42%) translateY(14px) rotate(14deg) scale(0.88);
-  z-index: 20;
-  box-shadow: 0 16px 32px -18px rgba(0, 0, 0, 0.25);
-  cursor: pointer;
-}
-
-.deck-card.is-left::after,
-.deck-card.is-right::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: rgb(var(--bg) / 0.38);
-  transition: background 0.35s ease;
-  pointer-events: none;
-}
-.deck-card.is-left:hover::after,
-.deck-card.is-right:hover::after {
-  background: rgb(var(--bg) / 0);
-}
-
-.deck-card.is-center:hover {
-  transform: translateY(-6px) scale(1.012);
-  box-shadow: 0 34px 65px -22px rgba(0, 0, 0, 0.38);
-}
-.deck-card.is-left:hover {
-  transform: translateX(-46%) translateY(3px) rotate(-10deg) scale(0.92);
-  z-index: 25;
-}
-.deck-card.is-right:hover {
-  transform: translateX(46%) translateY(3px) rotate(10deg) scale(0.92);
-  z-index: 25;
-}
-
-.deck-card:not(.is-center) .deck-action-btn {
-  pointer-events: none;
-}
-
-/* =====================================================
    VIEW TRANSITIONS FOR PROJECT FILTERING
    Modern Web Guidance: group-element-transitions, same-document-transitions
    ===================================================== */
@@ -590,128 +420,202 @@ html.dark .halftone-fine {
 
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-group(*.project-item) {
-    animation-duration: 0.34s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-duration: 0.32s;
+    animation-timing-function: var(--ease-architectural);
   }
 }
 
 /* =====================================================
    DISCRETE ENTRY/EXIT ANIMATION FOR ARCHITECTURE DRAWER
-   Modern Web Guidance: animate-element-entry-exit, motion
+   Modern Web Guidance: animate-element-entry-exit
    ===================================================== */
 .project-details {
+  display: none;
   opacity: 0;
   height: 0;
   overflow: hidden;
-  transition-property: opacity, height, margin-top;
+  transition-property: opacity, height, margin-top, display;
   transition-duration: 0.28s;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-timing-function: var(--ease-architectural);
   transition-behavior: allow-discrete;
   interpolate-size: allow-keywords;
+}
 
-  &.is-open {
-    opacity: 1;
-    height: auto;
-    margin-top: 14px;
+.project-details.is-open {
+  display: block;
+  opacity: 1;
+  height: auto;
+  margin-top: 16px;
+}
 
-    @starting-style {
-      opacity: 0;
-      height: 0;
-      margin-top: 0;
-    }
+@starting-style {
+  .project-details.is-open {
+    opacity: 0;
+    height: 0;
+    margin-top: 0;
   }
+}
 
-  @media (prefers-reduced-motion: reduce) {
-    transition-duration: 0.01s;
+@media (prefers-reduced-motion: reduce) {
+  .project-details {
+    transition: none;
   }
 }
 
 /* =====================================================
-   MONOCHROME TICKER MARQUEE
-   ===================================================== */
-.bryl-marquee-track {
-  display: flex;
-  width: max-content;
-  gap: 10px;
-  animation: bryl-marquee 38s linear infinite;
-  @media (prefers-reduced-motion: reduce) {
-    animation-play-state: paused;
-  }
-}
-.bryl-marquee-track.paused,
-.bryl-marquee-track:hover {
-  animation-play-state: paused;
-}
-@keyframes bryl-marquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-/* =====================================================
-   TOP-LAYER <DIALOG> LIGHTBOX (PROJECTS & CERTIFICATE)
+   TOP-LAYER <DIALOG> LIGHTBOX (CASE STUDIES & CERTIFICATE)
    Modern Web Guidance: light-dismiss-a-dialog, animate-to-from-top-layer
    ===================================================== */
 dialog.case-study-dialog {
   margin: auto;
-  width: min(94vw, 1020px);
+  width: min(94vw, 1080px);
   max-height: 90vh;
-  border-radius: 16px;
-  border: 1px solid rgb(var(--g200));
-  background: rgb(var(--bg));
-  color: rgb(var(--ink));
-  box-shadow: 0 32px 80px -20px rgba(0, 0, 0, 0.65);
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 32px 80px -24px rgba(14, 14, 13, 0.55);
   padding: 0;
   overflow: hidden;
 
   opacity: 0;
-  transform: translateY(14px) scale(0.98);
+  transform: translateY(12px) scale(0.985);
   transition:
-    opacity 0.26s ease-out,
-    transform 0.26s cubic-bezier(0.16, 1, 0.3, 1),
-    overlay 0.26s allow-discrete,
-    display 0.26s allow-discrete;
+    opacity 0.24s var(--ease-architectural),
+    transform 0.24s var(--ease-architectural),
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
+}
 
-  &:open {
-    display: flex;
-    flex-direction: column;
-    opacity: 1;
-    transform: translateY(0) scale(1);
+dialog.case-study-dialog:open,
+dialog.case-study-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
 
-    @starting-style {
-      opacity: 0;
-      transform: translateY(14px) scale(0.98);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition-duration: 0.01s;
+@starting-style {
+  dialog.case-study-dialog:open,
+  dialog.case-study-dialog[open] {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
   }
 }
 
 dialog.case-study-dialog::backdrop {
-  background: rgb(var(--bg) / 0);
+  background: rgba(14, 14, 13, 0);
   backdrop-filter: blur(0px);
   -webkit-backdrop-filter: blur(0px);
   transition:
-    background-color 0.26s ease-out,
-    backdrop-filter 0.26s ease-out,
-    overlay 0.26s allow-discrete,
-    display 0.26s allow-discrete;
+    background-color 0.24s var(--ease-architectural),
+    backdrop-filter 0.24s var(--ease-architectural),
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
 }
 
-dialog.case-study-dialog:open::backdrop {
-  background: rgba(10, 10, 14, 0.76);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+dialog.case-study-dialog:open::backdrop,
+dialog.case-study-dialog[open]::backdrop {
+  background: rgba(14, 14, 13, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 @starting-style {
-  dialog.case-study-dialog:open::backdrop {
-    background: rgba(10, 10, 14, 0);
+  dialog.case-study-dialog:open::backdrop,
+  dialog.case-study-dialog[open]::backdrop {
+    background: rgba(14, 14, 13, 0);
     backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.case-study-dialog {
+    transition: none;
+    transform: none;
+  }
+  dialog.case-study-dialog::backdrop {
+    transition: none;
+  }
+}
+
+/* =====================================================
+   GPU-COMPOSITED CSS 3D SPATIAL STAGE UTILITIES
+   Touchpoint #2: CaseStudyStage3D (0 Extra WebGL Contexts)
+   ===================================================== */
+.spatial-stage-scene {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --glare-x: 50%;
+  --glare-y: 50%;
+  --glare-opacity: 0;
+  perspective: 1400px;
+  transform-style: preserve-3d;
+}
+
+.spatial-stage-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  will-change: transform;
+  transition:
+    border-color 0.22s var(--ease-architectural),
+    box-shadow 0.28s var(--ease-architectural);
+}
+
+.spatial-stage-layer-front {
+  transform: translateZ(18px);
+}
+
+.spatial-stage-layer-back {
+  transform: translateZ(-22px);
+}
+
+.spatial-stage-callout {
+  transform: translateZ(28px);
+}
+
+.spatial-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--glare-opacity, 0);
+  background: radial-gradient(
+    circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.12),
+    transparent 55%
+  );
+  transition: opacity 0.24s ease;
+}
+
+@media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
+  .spatial-stage-scene {
+    perspective: none;
+    transform-style: flat;
+  }
+  .spatial-stage-card {
+    transform: none !important;
+    transform-style: flat;
+    will-change: auto;
+  }
+  .spatial-stage-layer-front,
+  .spatial-stage-layer-back,
+  .spatial-stage-callout {
+    transform: none !important;
+  }
+  .spatial-glare {
+    display: none;
+  }
+}
+
+/* =====================================================
+   ARCHITECTURAL DRAFTING GRID TEXTURE (SUBTLE, ZERO SLOP)
+   ===================================================== */
+.drafting-grid {
+  background-image:
+    linear-gradient(to right, rgb(var(--line-subtle-rgb) / 0.42) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--line-subtle-rgb) / 0.42) 1px, transparent 1px);
+  background-size: 32px 32px;
 }

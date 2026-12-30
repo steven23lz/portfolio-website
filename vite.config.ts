@@ -11,5 +11,14 @@ export default defineConfig({
   },
   build: {
     target: "esnext",
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/]three[\\/]/.test(id)) {
+            return "vendor-three";
+          }
+        },
+      },
+    },
   },
 });

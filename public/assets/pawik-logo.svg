@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#073B4C"/>
+  <!-- Head (swimming upward) -->
+  <path d="M256 68 C286 68 304 98 296 132 C292 148 276 156 256 156 C236 156 220 148 216 132 C208 98 226 68 256 68 Z" fill="#5EE6C8"/>
+  <!-- Front Left Flipper -->
+  <path d="M180 186 C128 164 82 192 70 248 C65 272 78 286 96 280 C128 268 158 248 182 230 Z" fill="#5EE6C8"/>
+  <!-- Front Right Flipper -->
+  <path d="M332 186 C384 164 430 192 442 248 C447 272 434 286 416 280 C384 268 354 248 330 230 Z" fill="#5EE6C8"/>
+  <!-- Rear Left Flipper -->
+  <path d="M188 356 C158 372 146 404 160 426 C170 442 192 438 206 418 C214 404 218 386 218 370 Z" fill="#5EE6C8"/>
+  <!-- Rear Right Flipper -->
+  <path d="M324 356 C354 372 366 404 352 426 C342 442 320 438 306 418 C298 404 294 386 294 370 Z" fill="#5EE6C8"/>
+  <!-- Tail -->
+  <path d="M244 398 L256 436 L268 398 Z" fill="#5EE6C8"/>
+  <!-- Faceted Segmented Lime Shell -->
+  <!-- Top center scute -->
+  <polygon points="256,162 298,196 284,242 228,242 214,196" fill="#C8FF3D"/>
+  <!-- Center main hex scute -->
+  <polygon points="228,254 284,254 296,304 256,334 216,304" fill="#C8FF3D"/>
+  <!-- Bottom tail scute -->
+  <polygon points="222,318 256,346 290,318 278,386 256,396 234,386" fill="#C8FF3D"/>
+  <!-- Left upper marginal scute -->
+  <polygon points="204,202 216,248 182,292 162,254 176,208" fill="#C8FF3D"/>
+  <!-- Left lower marginal scute -->
+  <polygon points="184,306 206,314 222,380 186,356 174,324" fill="#C8FF3D"/>
+  <!-- Right upper marginal scute -->
+  <polygon points="308,202 336,208 350,254 330,292 296,248" fill="#C8FF3D"/>
+  <!-- Right lower marginal scute -->
+  <polygon points="328,306 338,324 326,356 290,380 306,314" fill="#C8FF3D"/>
+</svg>
