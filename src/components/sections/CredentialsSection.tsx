@@ -16,24 +16,24 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
     <section
       id="credentials"
       aria-labelledby="credentials-heading"
-      className="border-t border-line-subtle py-16 sm:py-24 lg:py-28"
+      className="border-t border-line-subtle/80 py-16 sm:py-24 lg:py-28"
     >
       <div className="mx-auto max-w-[1320px] px-4 sm:px-8 lg:px-12">
         {/* Section Header */}
         <div className="flex flex-wrap items-end justify-between gap-4 pb-10 sm:pb-12">
           <div className="max-w-[58ch]">
-            <p className="font-mono text-xs font-medium uppercase tracking-[0.08em] text-accent">
+            <p className="font-mono text-xs font-medium uppercase tracking-[0.09em] text-ink">
               04 / Credentials &amp; Technical Stack
             </p>
             <h2
               id="credentials-heading"
-              className="mt-3 font-serif text-[clamp(2rem,3.6vw,3.15rem)] font-normal leading-[1.08] tracking-[-0.015em] text-ink"
+              className="display-heading mt-3 font-display text-[clamp(2rem,3.6vw,3.15rem)] font-bold leading-[1.05] text-ink"
             >
               Verified certifications, engineering history &amp; core stack.
             </h2>
           </div>
 
-          <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+          <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
             Both credentials viewable inline &amp; in PDF reader
           </p>
         </div>
@@ -41,9 +41,9 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
         {/* Top Grid: Compact Engineer Profile & Timeline (5 cols) + Dual Verified Certifications (7 cols) */}
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Left Column (5 cols): Profile & Chronological Timeline */}
-          <div className="min-w-0 space-y-8 lg:col-span-5">
+          <div className="min-w-0 space-y-6 lg:col-span-5">
             {/* Compact Engineer Profile Card */}
-            <div className="rounded-xl border border-line-subtle bg-surface p-5 sm:p-6">
+            <div className="chrome-panel rounded-2xl p-5 sm:p-6">
               <div className="flex items-start gap-4">
                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-line-subtle bg-surface-alt">
                   <img
@@ -56,10 +56,10 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
                   />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-accent">
+                  <p className="font-mono text-[10px] font-medium uppercase tracking-[0.09em] text-ink-muted">
                     Engineer Profile
                   </p>
-                  <h3 className="mt-1 text-lg font-semibold leading-tight text-ink">
+                  <h3 className="display-heading mt-1 font-display text-lg font-bold leading-tight text-ink">
                     {PROFILE_DATA.fullName}
                   </h3>
                   <p className="mt-1 font-mono text-[11px] text-ink-secondary">
@@ -76,16 +76,18 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
             </div>
 
             {/* Chronological History Ledger */}
-            <div>
+            <div className="chrome-panel rounded-2xl p-5 sm:p-6">
               <h3 className="mb-3 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-muted">
                 Verified Milestones &amp; Education
               </h3>
-              <ol className="divide-y divide-line-subtle border-y border-line-subtle">
+              <ol className="divide-y divide-line-subtle border-t border-line-subtle">
                 {EXPERIENCE_TIMELINE.map((row) => (
-                  <li key={`${row.year}-${row.role}`} className="py-4">
+                  <li key={`${row.year}-${row.role}`} className="py-4 last:pb-0">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="text-[14.5px] font-semibold text-ink">{row.role}</span>
-                      <span className="font-mono text-[11px] font-medium text-accent">
+                      <span className="font-display text-[15px] font-semibold tracking-[-0.015em] text-ink">
+                        {row.role}
+                      </span>
+                      <span className="font-mono text-[11px] font-medium text-ink">
                         {row.year}
                       </span>
                     </div>
@@ -104,17 +106,17 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
             {CERTIFICATIONS_DATA.map((cert) => (
               <article
                 key={cert.id}
-                className="overflow-hidden rounded-xl border border-line-subtle bg-surface"
+                className="chrome-panel overflow-hidden rounded-2xl"
               >
                 {/* Certificate Plate Header */}
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line-subtle bg-surface-alt/60 px-5 py-4">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line-subtle bg-surface-alt/65 px-5 py-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.07em]">
-                      <span className="inline-flex items-center gap-1 font-medium text-accent">
+                      <span className="inline-flex items-center gap-1 font-semibold text-ink">
                         {cert.badgeImage ? (
-                          <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
                         ) : (
-                          <Award className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          <Award className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
                         )}
                         {cert.issuer}
                       </span>
@@ -136,7 +138,7 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
                       )}
                     </div>
 
-                    <h3 className="mt-1.5 text-lg font-semibold leading-snug text-ink">
+                    <h3 className="display-heading mt-1.5 font-display text-lg font-bold leading-snug text-ink">
                       {cert.title}
                     </h3>
 
@@ -174,7 +176,7 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
                       className="h-auto w-full rounded-[4px] object-contain transition-transform duration-300 group-hover:scale-[1.008]"
                       loading="lazy"
                     />
-                    <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-[5px] border border-line-strong bg-ink px-2.5 py-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-canvas shadow-sm">
+                    <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-[5px] border border-white/20 bg-[#060608]/90 px-2.5 py-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-white shadow-sm backdrop-blur-md">
                       <Maximize2 className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
                       Inspect Fullscreen
                     </span>
@@ -186,12 +188,12 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
                 </div>
 
                 {/* Action Footer: Fullscreen Image, PDF Reader, Direct Download PDF */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle bg-surface-alt/40 px-4 py-3 sm:px-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle bg-surface-alt/45 px-4 py-3 sm:px-5">
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => onInspectCertificate(cert, "image")}
-                      className="inline-flex items-center gap-1.5 rounded-[5px] border border-line-strong bg-surface px-3 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.05em] text-ink transition-colors hover:border-accent hover:text-accent"
+                      className="inline-flex items-center gap-1.5 rounded-[5px] border border-line-strong bg-surface px-3 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.05em] text-ink transition-colors hover:border-accent hover:bg-accent hover:text-accent-fg"
                     >
                       <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
                       <span>Fullscreen Image</span>
@@ -200,7 +202,7 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
                     <button
                       type="button"
                       onClick={() => onInspectCertificate(cert, "pdf")}
-                      className="inline-flex items-center gap-1.5 rounded-[5px] border border-line-subtle bg-surface px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.05em] text-ink-secondary transition-colors hover:border-accent hover:text-accent"
+                      className="inline-flex items-center gap-1.5 rounded-[5px] border border-line-subtle bg-surface px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.05em] text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
                     >
                       <FileText className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
                       <span>PDF Reader</span>
@@ -212,7 +214,7 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
                     download
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-accent transition-colors hover:text-accent-hover"
+                    className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-accent"
                   >
                     <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>Download PDF</span>
@@ -224,18 +226,18 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
           </div>
         </div>
 
-        {/* Full-Width 4-Column Architectural Stack Specification Matrix (Zero Scrolling Marquee) */}
-        <div className="mt-14 border-t border-line-subtle pt-12 sm:mt-16">
+        {/* Full-Width 4-Column Architectural Stack Specification Matrix */}
+        <div className="mt-14 border-t border-line-subtle/80 pt-12 sm:mt-16">
           <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="font-mono text-xs font-medium uppercase tracking-[0.08em] text-ink">
+            <h3 className="font-mono text-xs font-medium uppercase tracking-[0.09em] text-ink">
               Architectural Stack Matrix
             </h3>
-            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+            <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
               Production technologies used across shipped systems
             </p>
           </div>
 
-          <div className="grid grid-cols-1 divide-y divide-line-subtle overflow-hidden rounded-xl border border-line-subtle bg-surface sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
+          <div className="chrome-panel grid grid-cols-1 divide-y divide-line-subtle overflow-hidden rounded-2xl sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
             {STACK_MATRIX.map((col, idx) => (
               <div
                 key={col.id}
@@ -245,8 +247,10 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
                   idx > 0 ? "lg:border-l lg:border-line-subtle" : ""
                 }`}
               >
-                <span className="font-mono text-[11px] font-medium text-accent">{col.index}</span>
-                <h4 className="mt-2 text-[15px] font-semibold text-ink">{col.title}</h4>
+                <span className="font-mono text-[11px] font-semibold text-ink">{col.index}</span>
+                <h4 className="display-heading mt-2 font-display text-[16px] font-bold text-ink">
+                  {col.title}
+                </h4>
                 <p className="mt-1 text-xs leading-relaxed text-ink-muted">{col.focus}</p>
 
                 <ul className="mt-4 space-y-2 border-t border-line-subtle pt-4">

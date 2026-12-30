@@ -12,16 +12,25 @@ import { Navbar, type ThemePreference } from "@/components/sections/Navbar";
 import { ProcessSection } from "@/components/sections/ProcessSection";
 import { SolutionsSection } from "@/components/sections/SolutionsSection";
 import { WorkSection } from "@/components/sections/WorkSection";
-import type { SystemTierId, ThemeMode } from "@/components/three/types";
-import type {
-  CertificationItem,
-  ProjectCategory,
-  ProjectItem,
+import { ObsidianChromeWorld } from "@/components/three/ObsidianChromeWorld";
+import type { ThemeMode } from "@/components/three/types";
+import {
+  PROJECTS_DATA,
+  type CertificationItem,
+  type ProjectCategory,
+  type ProjectItem,
 } from "@/data/portfolioData";
 import { closeTopLayer } from "@/lib/utils";
 
 const THEME_STORAGE_KEY = "color-scheme";
-const TRACKED_SECTIONS = ["home", "solutions", "work", "process", "credentials", "contact"] as const;
+const TRACKED_SECTIONS = [
+  "home",
+  "solutions",
+  "work",
+  "process",
+  "credentials",
+  "contact",
+] as const;
 
 function readStoredThemePreference(): ThemePreference {
   try {
@@ -32,7 +41,8 @@ function readStoredThemePreference(): ThemePreference {
   } catch {
     // Ignore storage read errors in restricted contexts
   }
-  return "light dark";
+  // Matches index.html dark-first default when localStorage is unset
+  return "dark";
 }
 
 function resolveThemeMode(pref: ThemePreference): ThemeMode {
@@ -46,7 +56,9 @@ function resolveThemeMode(pref: ThemePreference): ThemeMode {
 
 export function App() {
   // ── 3-Way Theme State (System / Light / Dark) synced across <meta>, html.dark, storage & tabs ──
-  const [themePref, setThemePref] = useState<ThemePreference>(() => readStoredThemePreference());
+  const [themePref, setThemePref] = useState<ThemePreference>(() =>
+    readStoredThemePreference()
+  );
   const [resolvedTheme, setResolvedTheme] = useState<ThemeMode>(() =>
     resolveThemeMode(readStoredThemePreference())
   );
@@ -55,9 +67,18 @@ export function App() {
     const nextResolved = resolveThemeMode(pref);
     setResolvedTheme(nextResolved);
 
-    const meta = document.querySelector('meta[name="color-scheme"]') as HTMLMetaElement | null;
-    if (meta) {
-      meta.content = pref;
+    const colorSchemeMeta = document.querySelector(
+      'meta[name="color-scheme"]'
+    ) as HTMLMetaElement | null;
+    if (colorSchemeMeta) {
+      colorSchemeMeta.content = pref;
+    }
+
+    const themeColorMeta = document.querySelector(
+      'meta[name="theme-color"]'
+    ) as HTMLMetaElement | null;
+    if (themeColorMeta) {
+      themeColorMeta.content = nextResolved === "dark" ? "#060608" : "#FAFAFA";
     }
 
     document.documentElement.classList.toggle("dark", nextResolved === "dark");
@@ -85,16 +106,16 @@ export function App() {
     return () => media.removeEventListener("change", handleMediaChange);
   }, [themePref, applyDocumentTheme]);
 
-  // Cross-tab storage synchronization (Modern Web Guidance: dark-mode-toggle)
+  // Cross-tab storage synchronization
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (event.key !== THEME_STORAGE_KEY) return;
-      const next =
+      const next: ThemePreference =
         event.newValue === "light" ||
         event.newValue === "dark" ||
         event.newValue === "light dark"
           ? event.newValue
-          : "light dark";
+          : "dark";
       setThemePref(next);
     };
     window.addEventListener("storage", handleStorage);
@@ -112,10 +133,9 @@ export function App() {
     setThemePref(nextPref);
   }, []);
 
-  // ── Scroll Progress Hairline Fallback + Hero 3D Scroll Progress + Active Section Tracking ──
+  // ── Full-Page Normalized Scroll Progress (0..1) + Active Section Tracking (Single Passive rAF) ──
   const scrollBarRef = useRef<HTMLDivElement | null>(null);
-  const heroRef = useRef<HTMLElement>(null);
-  const [heroScrollProgress, setHeroScrollProgress] = useState(0);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const [activeSection, setActiveSection] = useState<string>("home");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -130,25 +150,23 @@ export function App() {
     const updateOnScroll = () => {
       rafId = 0;
 
-      // Fallback transform for browsers without CSS scroll-driven animation-timeline
+      const scrollable = Math.max(
+        document.documentElement.scrollHeight - window.innerHeight,
+        1
+      );
+      const rawRatio = Math.min(Math.max(window.scrollY / scrollable, 0), 1);
+
+      // Update CSS scroll hairline fallback when animation-timeline isn't active
       if ((!supportsScrollTimeline || prefersReduced) && scrollBarRef.current) {
-        const scrollable =
-          document.documentElement.scrollHeight - window.innerHeight;
-        const ratio = scrollable > 0 ? Math.min(Math.max(window.scrollY / scrollable, 0), 1) : 0;
-        scrollBarRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
+        scrollBarRef.current.style.transform = `scaleX(${rawRatio.toFixed(4)})`;
       }
 
-      // Compute normalized Hero scroll progress (0..1) for SystemHeroStage orbit/explode
-      if (heroRef.current) {
-        const rect = heroRef.current.getBoundingClientRect();
-        const total = Math.max(rect.height, 1);
-        const rawProgress = Math.min(Math.max(-rect.top / total, 0), 1);
-        const quantized = Math.round(rawProgress * 100) / 100;
-        setHeroScrollProgress((prev) => (prev === quantized ? prev : quantized));
-      }
+      // Smoothly drive full-viewport 3D camera choreography
+      const quantized = Math.round(rawRatio * 1000) / 1000;
+      setScrollProgress((prev) => (prev === quantized ? prev : quantized));
 
       // Active navigation section
-      const cursor = window.scrollY + 140;
+      const cursor = window.scrollY + 160;
       let current: string = "home";
       for (const id of TRACKED_SECTIONS) {
         const el = document.getElementById(id);
@@ -175,54 +193,63 @@ export function App() {
     };
   }, []);
 
-  // ── Shared 3D Hero Architecture Tier State ──
-  const [activeTier, setActiveTier] = useState<SystemTierId | null>(null);
-
-  const handleSelectTierFromSolutions = useCallback((tier: SystemTierId) => {
-    setActiveTier(tier);
-    const homeEl = document.getElementById("home");
-    if (homeEl) {
-      homeEl.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }, []);
-
-  // ── Work Category Filter (View Transitions) & Expandable Architecture Drawers ──
+  // ── Interactive 3D Hardware Showroom Selection & Category Filter (View Transitions) ──
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>("all");
+  const [activeProjectId, setActiveProjectId] = useState<string>(PROJECTS_DATA[0].id);
   const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({});
 
   const handleCategoryChange = useCallback(
     (nextCategory: ProjectCategory) => {
       if (nextCategory === activeCategory) return;
+
+      const applyCategory = () => {
+        setActiveCategory(nextCategory);
+        if (nextCategory !== "all") {
+          const matching = PROJECTS_DATA.filter((p) => p.category === nextCategory);
+          if (matching.length > 0 && !matching.some((p) => p.id === activeProjectId)) {
+            setActiveProjectId(matching[0].id);
+          }
+        }
+      };
+
       const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const docWithVt = document as Document & {
         startViewTransition?: (cb: () => void) => void;
       };
       if (typeof docWithVt.startViewTransition === "function" && !prefersReduced) {
         docWithVt.startViewTransition(() => {
-          flushSync(() => {
-            setActiveCategory(nextCategory);
-          });
+          flushSync(applyCategory);
         });
       } else {
-        setActiveCategory(nextCategory);
+        applyCategory();
       }
     },
-    [activeCategory]
+    [activeCategory, activeProjectId]
   );
 
   const handleToggleDetails = useCallback((projectId: string) => {
     setExpandedDetails((prev) => ({ ...prev, [projectId]: !prev[projectId] }));
   }, []);
 
-  const handleJumpToProject = useCallback((projectId: string) => {
-    setActiveCategory("all");
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        const target = document.getElementById(`project-${projectId}`);
-        target?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-    });
-  }, []);
+  const handleSelectProjectInShowroom = useCallback(
+    (projectId: string, scrollToShowroom = false) => {
+      const targetProject = PROJECTS_DATA.find((p) => p.id === projectId);
+      if (!targetProject) return;
+
+      if (activeCategory !== "all" && targetProject.category !== activeCategory) {
+        setActiveCategory("all");
+      }
+      setActiveProjectId(projectId);
+
+      if (scrollToShowroom) {
+        window.requestAnimationFrame(() => {
+          const showroomEl = document.getElementById("work-showroom");
+          showroomEl?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
+    },
+    [activeCategory]
+  );
 
   // ── Top-Layer <dialog> Lightbox for Case Studies & Dual Certifications ──
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -295,7 +322,14 @@ export function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-canvas font-sans text-ink">
+    <div className="relative min-h-screen font-sans text-ink">
+      {/* Persistent Full-Viewport 3D Obsidian & Liquid Chrome World (fixed z-0) */}
+      <ObsidianChromeWorld
+        scrollProgress={scrollProgress}
+        theme={resolvedTheme}
+        activeSection={activeSection}
+      />
+
       {/* Keyboard Skip Link */}
       <a
         href="#main-content"
@@ -307,7 +341,7 @@ export function App() {
       {/* 2px Top Scroll Progress Hairline */}
       <div id="scroll-progress" ref={scrollBarRef} aria-hidden="true" />
 
-      {/* Sticky 64px Architectural Top Bar */}
+      {/* Sticky 64px Obsidian & Chrome Top Bar */}
       <Navbar
         activeSection={activeSection}
         themePref={themePref}
@@ -316,27 +350,25 @@ export function App() {
         onToggleMobileMenu={setMobileMenuOpen}
       />
 
-      <main id="main-content">
-        {/* 00 · Hero & Interactive 3D Architecture Maquette */}
-        <HeroSection
-          sectionRef={heroRef}
-          theme={resolvedTheme}
-          activeTier={activeTier}
-          onSelectTier={setActiveTier}
-          scrollProgress={heroScrollProgress}
-        />
+      {/* Primary Page Content Sitting Cleanly Over the 3D World */}
+      <main id="main-content" className="relative z-10">
+        {/* 00 · Full-Viewport Spatial Hero */}
+        <HeroSection />
 
         {/* 01 · Business Solutions (Asymmetric 4/8 Sticky Ledger) */}
         <SolutionsSection
-          activeTier={activeTier}
-          onSelectTier={handleSelectTierFromSolutions}
-          onJumpToProject={handleJumpToProject}
+          onLoadProjectInShowroom={(projectId) =>
+            handleSelectProjectInShowroom(projectId, true)
+          }
         />
 
-        {/* 02 · Selected Case Studies (Tier 1 Spreads + Tier 2 Technical Grid) */}
+        {/* 02 · Interactive 3D Hardware Showroom & 7-Build Architectural Index */}
         <WorkSection
+          theme={resolvedTheme}
           activeCategory={activeCategory}
           onCategoryChange={handleCategoryChange}
+          activeProjectId={activeProjectId}
+          onSelectProject={handleSelectProjectInShowroom}
           expandedDetails={expandedDetails}
           onToggleDetails={handleToggleDetails}
           onInspectProject={handleInspectProject}

@@ -56,18 +56,18 @@ export function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 h-16 border-b border-line-subtle bg-canvas/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 h-16 border-b border-line-subtle bg-canvas/75 backdrop-blur-xl">
         <div className="mx-auto flex h-full max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-8 lg:px-12">
-          {/* Left: Architectural Monogram + Name */}
+          {/* Left: Obsidian/Chrome Monogram + Name */}
           <a
             href="#home"
             className="group flex min-w-0 items-center gap-2.5 rounded-md py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] border border-line-strong bg-surface font-mono text-[11px] font-medium tracking-tight text-ink transition-colors group-hover:border-accent group-hover:text-accent">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] border border-line-strong bg-surface/90 font-mono text-[11px] font-medium tracking-tight text-ink transition-colors group-hover:border-accent group-hover:bg-accent group-hover:text-accent-fg">
               {PROFILE_DATA.monogram}
             </span>
             <span className="flex min-w-0 items-baseline gap-2">
-              <span className="truncate text-[14px] font-semibold tracking-tight text-ink">
+              <span className="truncate font-display text-[15px] font-semibold tracking-[-0.02em] text-ink">
                 {PROFILE_DATA.displayName}
               </span>
               <span className="hidden font-mono text-[11px] text-ink-muted sm:inline">
@@ -86,7 +86,7 @@ export function Navbar({
                   href={`#${item.id}`}
                   aria-current={isActive ? "location" : undefined}
                   className={cn(
-                    "inline-flex items-center gap-1.5 py-1 font-mono text-[12px] uppercase tracking-[0.06em] transition-colors",
+                    "inline-flex items-center gap-1.5 py-1 font-mono text-[12px] uppercase tracking-[0.07em] transition-colors",
                     isActive
                       ? "font-medium text-ink"
                       : "text-ink-secondary hover:text-ink"
@@ -105,12 +105,12 @@ export function Navbar({
             })}
           </nav>
 
-          {/* Right: 3-way Theme Switcher + Primary CTA + Mobile Trigger */}
+          {/* Right: 3-Way Theme Switcher + Primary Chrome CTA + Mobile Trigger */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <div
               role="group"
               aria-label="Color theme"
-              className="inline-flex items-center rounded-md border border-line-subtle bg-surface p-0.5"
+              className="inline-flex items-center rounded-md border border-line-subtle bg-surface/90 p-0.5 backdrop-blur-md"
             >
               {THEME_OPTIONS.map(({ value, label, Icon }) => {
                 const isSelected = themePref === value;
@@ -125,7 +125,7 @@ export function Navbar({
                     className={cn(
                       "inline-flex h-7 w-7 items-center justify-center rounded-[4px] transition-colors",
                       isSelected
-                        ? "bg-ink text-canvas"
+                        ? "bg-accent text-accent-fg"
                         : "text-ink-secondary hover:bg-surface-alt hover:text-ink"
                     )}
                   >
@@ -149,7 +149,7 @@ export function Navbar({
               aria-label="Open navigation menu"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-drawer"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-line-strong bg-surface text-ink transition-colors hover:border-accent hover:text-accent lg:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-line-strong bg-surface/90 text-ink transition-colors hover:border-accent lg:hidden"
             >
               <Menu className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -164,14 +164,14 @@ export function Navbar({
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation"
-          className="fixed inset-0 z-50 flex flex-col bg-canvas lg:hidden"
+          className="fixed inset-0 z-50 flex flex-col bg-canvas/95 backdrop-blur-xl lg:hidden"
         >
           <div className="flex h-16 items-center justify-between border-b border-line-subtle px-4 sm:px-8">
             <div className="flex items-center gap-2.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-[5px] border border-line-strong bg-surface font-mono text-[11px] font-medium text-ink">
                 {PROFILE_DATA.monogram}
               </span>
-              <span className="text-[14px] font-semibold text-ink">
+              <span className="font-display text-[15px] font-semibold tracking-[-0.02em] text-ink">
                 {PROFILE_DATA.displayName}
               </span>
             </div>
@@ -186,16 +186,19 @@ export function Navbar({
           </div>
 
           <div className="flex flex-1 flex-col justify-between overflow-y-auto px-5 py-8 sm:px-8">
-            <nav aria-label="Mobile section links" className="flex flex-col divide-y divide-line-subtle border-y border-line-subtle">
+            <nav
+              aria-label="Mobile section links"
+              className="flex flex-col divide-y divide-line-subtle border-y border-line-subtle"
+            >
               {NAV_ITEMS.map((item, idx) => (
                 <a
                   key={item.id}
                   href={`#${item.id}`}
                   onClick={() => onToggleMobileMenu(false)}
-                  className="flex items-center justify-between py-4 text-lg font-medium text-ink transition-colors hover:text-accent"
+                  className="flex items-center justify-between py-4 font-display text-lg font-medium tracking-[-0.02em] text-ink transition-colors hover:text-ink-secondary"
                 >
                   <span className="flex items-baseline gap-3">
-                    <span className="font-mono text-xs text-accent">
+                    <span className="font-mono text-xs text-ink-muted">
                       {String(idx + 1).padStart(2, "0")}
                     </span>
                     <span>{item.label}</span>
@@ -215,15 +218,15 @@ export function Navbar({
                 <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </a>
 
-              <div className="rounded-lg border border-line-subtle bg-surface p-4">
+              <div className="chrome-panel rounded-xl p-4">
                 <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
                   Direct Contact
                 </p>
                 <a
                   href={`mailto:${PROFILE_DATA.email}`}
-                  className="mt-1.5 inline-flex items-center gap-2 break-all font-mono text-xs text-ink hover:text-accent"
+                  className="mt-1.5 inline-flex items-center gap-2 break-all font-mono text-xs text-ink hover:underline"
                 >
-                  <Mail className="h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={1.6} aria-hidden="true" />
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-ink-secondary" strokeWidth={1.6} aria-hidden="true" />
                   <span>{PROFILE_DATA.email}</span>
                 </a>
                 <p className="mt-1 font-mono text-[11px] text-ink-secondary">

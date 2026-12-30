@@ -8,6 +8,8 @@ import {
   ExternalLink,
   FileText,
   Image as ImageIcon,
+  Laptop,
+  Smartphone,
   X,
 } from "lucide-react";
 import type { CertificationItem, ProjectItem } from "@/data/portfolioData";
@@ -140,7 +142,7 @@ function ProjectModalBody({
       <div className="flex items-start justify-between gap-4 border-b border-line-subtle bg-surface px-5 py-4 sm:px-6">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.07em]">
-            <span className="font-medium text-accent">CASE {project.num}</span>
+            <span className="font-semibold text-ink">CASE {project.num}</span>
             <span className="text-ink-muted" aria-hidden="true">
               /
             </span>
@@ -150,7 +152,7 @@ function ProjectModalBody({
             </span>
             <span className="text-ink-muted">{project.year}</span>
           </div>
-          <h3 className="mt-1 text-lg font-semibold leading-snug text-ink sm:text-xl">
+          <h3 className="display-heading mt-1 font-display text-lg font-bold leading-snug text-ink sm:text-xl">
             {project.title}
           </h3>
         </div>
@@ -159,7 +161,7 @@ function ProjectModalBody({
           type="button"
           onClick={onClose}
           aria-label="Close inspection dialog"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-line-strong bg-surface-alt text-ink transition-colors hover:border-accent hover:text-accent"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-line-strong bg-surface-alt text-ink transition-colors hover:border-accent"
         >
           <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         </button>
@@ -170,11 +172,11 @@ function ProjectModalBody({
         {/* Image Viewer Stage (if project has screenshots) */}
         {activeImage && (
           <div className="overflow-hidden rounded-xl border border-line-subtle bg-surface">
-            <div className="relative flex min-h-[260px] items-center justify-center bg-[#111110] p-3 sm:min-h-[420px] sm:p-5">
+            <div className="relative flex min-h-[260px] items-center justify-center bg-[#060608] p-3 sm:min-h-[420px] sm:p-5">
               <img
                 src={activeImage.src}
                 alt={`${project.title} — ${activeImage.label}`}
-                className="max-h-[58vh] w-auto max-w-full object-contain"
+                className="max-h-[58vh] w-auto max-w-full rounded object-contain"
               />
 
               {images.length > 1 && (
@@ -183,7 +185,7 @@ function ProjectModalBody({
                     type="button"
                     onClick={() => onChangeImage((safeIndex - 1 + images.length) % images.length)}
                     aria-label="Previous screen"
-                    className="absolute left-3 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-line-strong bg-surface/95 text-ink shadow-sm transition-colors hover:border-accent hover:text-accent"
+                    className="absolute left-3 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#0E0F13]/90 text-white shadow-sm backdrop-blur-md transition-colors hover:border-white hover:bg-white hover:text-[#060608]"
                   >
                     <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -191,7 +193,7 @@ function ProjectModalBody({
                     type="button"
                     onClick={() => onChangeImage((safeIndex + 1) % images.length)}
                     aria-label="Next screen"
-                    className="absolute right-3 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-line-strong bg-surface/95 text-ink shadow-sm transition-colors hover:border-accent hover:text-accent"
+                    className="absolute right-3 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#0E0F13]/90 text-white shadow-sm backdrop-blur-md transition-colors hover:border-white hover:bg-white hover:text-[#060608]"
                   >
                     <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -209,13 +211,20 @@ function ProjectModalBody({
                       type="button"
                       onClick={() => onChangeImage(idx)}
                       className={cn(
-                        "rounded px-2.5 py-1 font-mono text-[11px] transition-colors",
+                        "inline-flex items-center gap-1.5 rounded px-2.5 py-1 font-mono text-[11px] transition-colors",
                         idx === safeIndex
                           ? "bg-accent font-medium text-accent-fg"
                           : "bg-surface-alt text-ink-secondary hover:text-ink"
                       )}
                     >
-                      {String(idx + 1).padStart(2, "0")} · {img.label}
+                      {img.deviceTarget === "phone" ? (
+                        <Smartphone className="h-3 w-3" strokeWidth={1.65} aria-hidden="true" />
+                      ) : img.deviceTarget === "laptop" ? (
+                        <Laptop className="h-3 w-3" strokeWidth={1.65} aria-hidden="true" />
+                      ) : null}
+                      <span>
+                        {String(idx + 1).padStart(2, "0")} · {img.label}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -235,18 +244,20 @@ function ProjectModalBody({
         {/* Structured Case Study Specification */}
         <div className={cn("grid grid-cols-1 gap-6 lg:grid-cols-12", activeImage && "mt-6")}>
           <div className="space-y-4 lg:col-span-7">
-            <div className="rounded-xl border border-line-subtle bg-surface p-5">
-              <h4 className="font-mono text-[11px] font-medium uppercase tracking-[0.07em] text-accent">
+            <div className="chrome-panel rounded-xl p-5">
+              <h4 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink">
                 01 · Operational Problem
               </h4>
-              <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{project.problem}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+                {project.problem}
+              </p>
 
-              <h4 className="mt-4 font-mono text-[11px] font-medium uppercase tracking-[0.07em] text-accent">
+              <h4 className="mt-4 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink">
                 02 · Engineered Solution
               </h4>
               <p className="mt-1.5 text-sm leading-relaxed text-ink">{project.solution}</p>
 
-              <h4 className="mt-4 font-mono text-[11px] font-medium uppercase tracking-[0.07em] text-accent">
+              <h4 className="mt-4 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink">
                 03 · Architecture Notes
               </h4>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
@@ -256,8 +267,8 @@ function ProjectModalBody({
           </div>
 
           <div className="space-y-4 lg:col-span-5">
-            <div className="rounded-xl border border-line-subtle bg-surface p-5">
-              <h4 className="font-mono text-[11px] font-medium uppercase tracking-[0.07em] text-ink-muted">
+            <div className="chrome-panel rounded-xl p-5">
+              <h4 className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-muted">
                 Verified Capabilities
               </h4>
               <ul className="mt-3 space-y-2">
@@ -267,7 +278,7 @@ function ProjectModalBody({
                     className="flex items-start gap-2 text-[13px] leading-snug text-ink-secondary"
                   >
                     <Check
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent"
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink"
                       strokeWidth={2}
                       aria-hidden="true"
                     />
@@ -295,7 +306,7 @@ function ProjectModalBody({
                     href={project.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-[6px] bg-accent px-3.5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-accent-fg hover:bg-accent-hover"
+                    className="inline-flex items-center gap-1.5 rounded-[6px] bg-accent px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-accent-fg hover:bg-accent-hover"
                   >
                     <span>Open Live App</span>
                     <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -304,7 +315,7 @@ function ProjectModalBody({
                 <a
                   href="#contact"
                   onClick={onClose}
-                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-line-strong bg-surface-alt px-3.5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink hover:border-accent hover:text-accent"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-line-strong bg-surface-alt px-3.5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink hover:border-accent"
                 >
                   <span>Build Similar System</span>
                   <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -342,11 +353,11 @@ function CertificateModalBody({
             />
           )}
           <div className="min-w-0">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.07em] text-accent">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.07em] text-ink">
               {certificate.issuer}
               {certificate.certNumber ? ` · Cert #${certificate.certNumber}` : ""}
             </p>
-            <h3 className="mt-0.5 text-lg font-semibold leading-snug text-ink">
+            <h3 className="display-heading mt-0.5 font-display text-lg font-bold leading-snug text-ink">
               {certificate.title}
             </h3>
             <p className="mt-0.5 font-mono text-[11px] text-ink-secondary">
@@ -361,7 +372,7 @@ function CertificateModalBody({
           type="button"
           onClick={onClose}
           aria-label="Close certificate viewer"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-line-strong bg-surface-alt text-ink transition-colors hover:border-accent hover:text-accent"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-line-strong bg-surface-alt text-ink transition-colors hover:border-accent"
         >
           <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         </button>
@@ -369,7 +380,11 @@ function CertificateModalBody({
 
       {/* Mode Switcher Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle bg-surface-alt px-5 py-2.5 sm:px-6">
-        <div role="tablist" aria-label="Certificate viewing mode" className="flex items-center gap-1.5">
+        <div
+          role="tablist"
+          aria-label="Certificate viewing mode"
+          className="flex items-center gap-1.5"
+        >
           <button
             type="button"
             role="tab"
@@ -408,7 +423,7 @@ function CertificateModalBody({
           download
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-accent transition-colors hover:text-accent-hover"
+          className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-accent"
         >
           <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>Download Official PDF</span>
@@ -417,7 +432,7 @@ function CertificateModalBody({
       </div>
 
       {/* Viewer Surface */}
-      <div className="flex-1 overflow-y-auto bg-[#121210] p-4 sm:p-6">
+      <div className="flex-1 overflow-y-auto bg-[#060608] p-4 sm:p-6">
         {tab === "image" ? (
           <div className="mx-auto flex max-w-4xl items-center justify-center rounded-lg bg-[#FFFFFF] p-2 shadow-lg">
             <img

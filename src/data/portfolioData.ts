@@ -1,12 +1,8 @@
-import type { CaseStudyStage3DProps, SystemTierId } from "@/components/three/types";
+import type { DeviceRigMode, DeviceScreenInput } from "@/components/three/types";
 
 export type ProjectCategory = "all" | "business" | "products" | "interactive";
 
-export interface ProjectImageItem {
-  src: string;
-  label: string;
-  caption: string;
-}
+export type ProjectImageItem = DeviceScreenInput;
 
 export interface ArchitectureMetric {
   label: string;
@@ -17,13 +13,14 @@ export interface ProjectItem {
   id: string;
   num: string;
   vtName: string;
-  tier: 1 | 2;
   title: string;
   shortTitle: string;
   domain: string;
   year: string;
   category: Exclude<ProjectCategory, "all">;
-  stageVariant: CaseStudyStage3DProps["variant"];
+  rigMode: DeviceRigMode;
+  rigBadgeLabel: string;
+  outcomeLine: string;
   tags: string[];
   summary: string;
   problem: string;
@@ -35,14 +32,15 @@ export interface ProjectItem {
   architectureSummary: ArchitectureMetric[];
   brandIcon?: string;
   liveUrl?: string;
+  laptopImage?: DeviceScreenInput;
+  phoneImages?: DeviceScreenInput[];
   images: ProjectImageItem[];
 }
 
 export interface BusinessSolutionItem {
   num: string;
   title: string;
-  tierId: SystemTierId;
-  tierLabel: string;
+  hardwareLabel: string;
   painSolved: string;
   whatGetsShipped: string;
   proofLinks: Array<{ projectId: string; label: string }>;
@@ -122,8 +120,7 @@ export const BUSINESS_SOLUTIONS: BusinessSolutionItem[] = [
   {
     num: "01",
     title: "Clinic, LGU & Operations Portals",
-    tierId: "data-core",
-    tierLabel: "03 · Data Core",
+    hardwareLabel: "PostgreSQL · RBAC · OCR / QR",
     painSolved:
       "Paper intake forms, disconnected spreadsheets, manual permit queues, and unverified end-of-day cashier tallies.",
     whatGetsShipped:
@@ -136,22 +133,20 @@ export const BUSINESS_SOLUTIONS: BusinessSolutionItem[] = [
   {
     num: "02",
     title: "Custom Web & Mobile Products",
-    tierId: "client-ui",
-    tierLabel: "01 · Client UI",
+    hardwareLabel: "React Native · Expo · Edge API",
     painSolved:
       "Businesses needing customer-facing booking, QR ticket validation, or mobile companions without rigid off-the-shelf platform fees.",
     whatGetsShipped:
       "Responsive React and TypeScript web applications paired with Expo / React Native mobile apps backed by Express, Laravel, or Cloudflare Workers APIs.",
     proofLinks: [
-      { projectId: "cinebai-mobile", label: "CineBai QR Ticketing" },
       { projectId: "pawik-platform", label: "Pawik Mobile + Edge AI" },
+      { projectId: "cinebai-mobile", label: "CineBai QR Ticketing" },
     ],
   },
   {
     num: "03",
     title: "Desktop, Audio & Edge AI Tooling",
-    tierId: "automation",
-    tierLabel: "04 · Automation",
+    hardwareLabel: ".NET 8 · DirectML · Workers D1",
     painSolved:
       "Specialized local-processing workflows, low-latency desktop audio pipelines, and serverless AI endpoints that require strict quota and admin controls.",
     whatGetsShipped:
@@ -164,8 +159,7 @@ export const BUSINESS_SOLUTIONS: BusinessSolutionItem[] = [
   {
     num: "04",
     title: "Interactive Software & Offline PWAs",
-    tierId: "logic-api",
-    tierLabel: "02 · Logic / API",
+    hardwareLabel: "Offline PWA · Unity 6 URP 2D",
     painSolved:
       "Organizations and educators needing zero-install web tools that work without internet, or structured interactive learning software.",
     whatGetsShipped:
@@ -177,21 +171,52 @@ export const BUSINESS_SOLUTIONS: BusinessSolutionItem[] = [
   },
 ];
 
+const PAWIK_PHONE_SCREENS: DeviceScreenInput[] = [
+  {
+    src: "/assets/pawik-mobile-1.png",
+    label: "Today & Coach Pawik",
+    caption:
+      "OLED dark-mode daily hub featuring greeting, Reef Swimmer 3/22 rank pill, Coach Pawik mascot guidance, 3-Min Morning Launch, and emerald readiness ring.",
+    deviceTarget: "phone",
+  },
+  {
+    src: "/assets/pawik-mobile-2.png",
+    label: "Strength Workout",
+    caption:
+      "Strength and Run & Walk hub showing the 12-week Steady Shell Strength Program, weekly/session/PR counters, and Home Bodyweight Foundation routine.",
+    deviceTarget: "phone",
+  },
+  {
+    src: "/assets/pawik-mobile-3.png",
+    label: "Food & AI Nutrition Log",
+    caption:
+      "Barcode scan, Photo AI, and Meal Ideas tiles paired with Daily Log, My Fridge, Grocery tabs, color-coded macro intake, and +250 ml water tracking.",
+    deviceTarget: "phone",
+  },
+];
+
+const PAWIK_ADMIN_SCREEN: DeviceScreenInput = {
+  src: "/assets/pawik-admin.png",
+  label: "Admin Credits Manager SPA",
+  caption:
+    "Cloudflare Workers + D1 /admin console managing Unlimited tiers, pre-granted accounts, and daily Coach Pawik AI quotas (sample demo records).",
+  deviceTarget: "laptop",
+};
+
 export const PROJECTS_DATA: ProjectItem[] = [
-  // =========================================================================
-  // TIER 1 — FLAGSHIP CLIENT & BUSINESS SYSTEMS (Full-Width 5/7 Spreads)
-  // =========================================================================
   {
     id: "enlogada-clinic",
     num: "01",
     vtName: "project-enlogada-clinic",
-    tier: 1,
     title: "Enlogada Ultrasound & Diagnostic Clinic Management System",
-    shortTitle: "Enlogada Clinic System",
+    shortTitle: "Enlogada Clinic",
     domain: "Healthcare Operations",
     year: "2025—2026",
     category: "business",
-    stageVariant: "desktop-duo",
+    rigMode: "laptop",
+    rigBadgeLabel: "3D Laptop · 6 Screens",
+    outcomeLine:
+      "Unified 8-role diagnostic clinic portal with OCR receipt verification, cashier tills & QR results.",
     tags: [
       "React 19",
       "Vite 8",
@@ -232,50 +257,108 @@ export const PROJECTS_DATA: ProjectItem[] = [
         label: "Admin Operations",
         caption:
           "Executive operations dashboard showing daily revenue, live patient queue, department turnaround targets, and HMO alerts.",
+        deviceTarget: "laptop",
       },
       {
         src: "/assets/enlogada-desk.png",
         label: "Front-Desk Console",
         caption:
           "Receptionist console managing walk-ins, scheduled appointment check-ins, cashier handoffs, and HMO requests.",
+        deviceTarget: "laptop",
       },
       {
         src: "/assets/enlogada-worklist.png",
         label: "Diagnostic Worklist",
         caption:
           "Role-scoped modality worklist with wait-time SLA badges, report attachment, and authorized result release controls.",
+        deviceTarget: "laptop",
       },
       {
         src: "/assets/enlogada-billing.png",
         label: "Cashier & Till Queue",
         caption:
           "Cashier terminal aggregating Cash, GCash, and Bank collections with itemized exam billing, HMO, and statutory OSCA/PWD discounts.",
+        deviceTarget: "laptop",
       },
       {
         src: "/assets/enlogada-portal.png",
         label: "Patient Portal",
         caption:
           "Self-service patient home supporting multi-dependent family profiles, online booking, digital receipts, and released results.",
+        deviceTarget: "laptop",
       },
       {
         src: "/assets/enlogada-verify.png",
         label: "QR Verification",
         caption:
           "Public verification endpoint allowing patients and employers to authenticate clinic-issued diagnostic reports via QR code.",
+        deviceTarget: "laptop",
       },
     ],
   },
   {
-    id: "business-permit",
+    id: "pawik-platform",
     num: "02",
+    vtName: "project-pawik-platform",
+    title: "Pawik — Fitness, Nutrition & Edge AI Platform",
+    shortTitle: "Pawik Platform",
+    domain: "Consumer SaaS & Edge AI",
+    year: "2026",
+    category: "products",
+    rigMode: "dual-laptop-phone",
+    rigBadgeLabel: "3D Dual Rig · Mobile + Admin",
+    outcomeLine:
+      "Offline-first Android fitness & nutrition app paired with a $0-tier Cloudflare Workers AI + Admin SPA.",
+    brandIcon: "/assets/pawik-icon.png",
+    tags: [
+      "Expo 58",
+      "React Native",
+      "SQLite / Drizzle ORM",
+      "Health Connect",
+      "Cloudflare Workers",
+      "D1 SQLite",
+    ],
+    summary:
+      "Offline-first mobile nutrition and fitness companion backed by a zero-cost Cloudflare Workers + D1 edge AI service featuring Gemini multimodal food vision, Coach Pawik AI chat, and a built-in /admin Credits Manager SPA.",
+    problem:
+      "Fitness apps often lock basic logging behind unreliable internet connections or expensive server bills while lacking local Filipino nutrition data and strict quota controls over AI API usage.",
+    solution:
+      "Engineered a local-first SQLite / Drizzle ORM mobile database (Filipino + USDA foods, barcode scanning, Health Connect sync) paired with a Cloudflare Workers + D1 backend offering RS256 Google OIDC auth, Gemini /food-vision and /coach-chat endpoints, safety guardrails, and an admin quota console.",
+    capabilities: [
+      "Offline-first SQLite + Drizzle ORM nutrition & workout tracking",
+      "Health Connect activity sync & barcode scanner",
+      "Cloudflare Workers + D1 serverless edge API ($0 free-tier design)",
+      "Gemini multimodal /food-vision meal scanning & /coach-chat",
+      "Zero-dependency Web Crypto RS256 Google OIDC JWT verification",
+      "Built-in /admin Credits Manager SPA for daily quotas & unlimited tiers",
+    ],
+    architectureNote:
+      "Combines Expo 58 / React Native 0.88 on device with an edge-deployed Cloudflare Worker and D1 SQLite database enforcing per-user daily AI credits and crisis safety gates.",
+    role: "Full-stack mobile engineering, local SQLite/Drizzle schema, Cloudflare Workers + D1 backend, and Admin SPA.",
+    callouts: ["3 Live Android Captures", "Cloudflare Workers + D1 Admin SPA"],
+    architectureSummary: [
+      { label: "Mobile Core", value: "Expo 58 · SQLite + Drizzle ORM · Health Connect" },
+      { label: "Edge Backend", value: "Cloudflare Workers · D1 SQLite · Web Crypto JWT" },
+      { label: "AI Endpoints", value: "Gemini /food-vision & /coach-chat with quota guard" },
+      { label: "Admin Console", value: "Built-in /admin Credits Manager SPA" },
+    ],
+    laptopImage: PAWIK_ADMIN_SCREEN,
+    phoneImages: PAWIK_PHONE_SCREENS,
+    images: [...PAWIK_PHONE_SCREENS, PAWIK_ADMIN_SCREEN],
+  },
+  {
+    id: "business-permit",
+    num: "03",
     vtName: "project-business-permit",
-    tier: 1,
     title: "Business Permit & Licensing System",
-    shortTitle: "Business Permit System",
+    shortTitle: "Business Permit",
     domain: "GovTech & LGU Workflow",
     year: "2025",
     category: "business",
-    stageVariant: "desktop-wide",
+    rigMode: "laptop",
+    rigBadgeLabel: "3D Laptop · GovTech",
+    outcomeLine:
+      "Digital municipal registration, permit review, and fee tracking replacing paper LGU folders.",
     tags: ["PHP", "Laravel", "MySQL", "Blade"],
     summary:
       "Web-based local government licensing portal digitizing business registration, permit applications, compliance document reviews, payment tracking, and live applicant status updates.",
@@ -307,20 +390,23 @@ export const PROJECTS_DATA: ProjectItem[] = [
         label: "LGU Permit Portal",
         caption:
           "GovTech business registration and permit approval dashboard with application tracking and payment status workflows.",
+        deviceTarget: "laptop",
       },
     ],
   },
   {
     id: "cinebai-mobile",
-    num: "03",
+    num: "04",
     vtName: "project-cinebai-mobile",
-    tier: 1,
     title: "CineBai — Mobile Cinema Ticketing & Operations",
     shortTitle: "CineBai Mobile",
     domain: "Hospitality & Ticketing",
     year: "2025",
     category: "business",
-    stageVariant: "mobile-chassis",
+    rigMode: "phone",
+    rigBadgeLabel: "3D Smartphone · Mobile",
+    outcomeLine:
+      "Mobile cinema seat booking with DB anti-double-booking locks and camera QR gate validation.",
     tags: ["Expo 55", "React Native 0.83", "NativeWind", "Laravel 12", "Sanctum", "MySQL"],
     summary:
       "Mobile cinema storefront and operations suite combining interactive seat booking with database-level anti-double-booking locks, payment proof verification, customer support chat, and admin QR gate scanning.",
@@ -345,69 +431,22 @@ export const PROJECTS_DATA: ProjectItem[] = [
       { label: "Backend API", value: "Laravel 12 · Sanctum Auth · MySQL" },
       { label: "Inventory Safety", value: "Unique DB constraint seat locking" },
     ],
+    phoneImages: [
+      {
+        src: "/assets/mobilee.png",
+        label: "Mobile Ticketing UI",
+        caption:
+          "React Native mobile cinema storefront and seat-booking flow backed by Laravel 12 transactional seat locking and QR gate scanning.",
+        deviceTarget: "phone",
+      },
+    ],
     images: [
       {
         src: "/assets/mobilee.png",
         label: "Mobile Ticketing UI",
         caption:
           "React Native mobile cinema storefront and seat-booking flow backed by Laravel 12 transactional seat locking and QR gate scanning.",
-      },
-    ],
-  },
-
-  // =========================================================================
-  // TIER 2 — COMMERCIAL / SAAS, DESKTOP & INTERACTIVE PRODUCTS (2-Col Grid)
-  // =========================================================================
-  {
-    id: "pawik-platform",
-    num: "04",
-    vtName: "project-pawik-platform",
-    tier: 2,
-    title: "Pawik — Fitness, Nutrition & Edge AI Platform",
-    shortTitle: "Pawik",
-    domain: "Consumer SaaS & Edge AI",
-    year: "2026",
-    category: "products",
-    stageVariant: "desktop-wide",
-    brandIcon: "/assets/pawik-icon.png",
-    tags: [
-      "Expo 58",
-      "React Native",
-      "SQLite / Drizzle ORM",
-      "Health Connect",
-      "Cloudflare Workers",
-      "D1 SQLite",
-    ],
-    summary:
-      "Offline-first mobile nutrition and fitness companion backed by a zero-cost Cloudflare Workers + D1 edge AI service featuring Gemini multimodal food vision, Coach Pawik AI chat, and a built-in /admin Credits Manager SPA.",
-    problem:
-      "Fitness apps often lock basic logging behind unreliable internet connections or expensive server bills while lacking local Filipino nutrition data and strict quota controls over AI API usage.",
-    solution:
-      "Engineered a local-first SQLite / Drizzle ORM mobile database (Filipino + USDA foods, barcode scanning, Health Connect sync) paired with a Cloudflare Workers + D1 backend offering RS256 Google OIDC auth, Gemini /food-vision and /coach-chat endpoints, safety guardrails, and an admin quota console.",
-    capabilities: [
-      "Offline-first SQLite + Drizzle ORM nutrition & workout tracking",
-      "Health Connect activity sync & barcode scanner",
-      "Cloudflare Workers + D1 serverless edge API ($0 free-tier design)",
-      "Gemini multimodal /food-vision meal scanning & /coach-chat",
-      "Zero-dependency Web Crypto RS256 Google OIDC JWT verification",
-      "Built-in /admin Credits Manager SPA for daily quotas & unlimited tiers",
-    ],
-    architectureNote:
-      "Combines Expo 58 / React Native 0.88 on device with an edge-deployed Cloudflare Worker and D1 SQLite database enforcing per-user daily AI credits and crisis safety gates.",
-    role: "Full-stack mobile engineering, local SQLite/Drizzle schema, Cloudflare Workers + D1 backend, and Admin SPA.",
-    callouts: ["Cloudflare Workers + D1", "Multimodal Edge AI + Admin SPA"],
-    architectureSummary: [
-      { label: "Mobile Core", value: "Expo 58 · SQLite + Drizzle ORM · Health Connect" },
-      { label: "Edge Backend", value: "Cloudflare Workers · D1 SQLite · Web Crypto JWT" },
-      { label: "AI Endpoints", value: "Gemini /food-vision & /coach-chat with quota guard" },
-      { label: "Admin Console", value: "Built-in /admin Credits Manager SPA" },
-    ],
-    images: [
-      {
-        src: "/assets/pawik-admin.png",
-        label: "Admin Credits Manager SPA",
-        caption:
-          "Cloudflare Worker + D1 admin console managing Unlimited tiers, pre-granted accounts, and daily Coach Pawik AI quotas (sample demo records).",
+        deviceTarget: "phone",
       },
     ],
   },
@@ -415,13 +454,15 @@ export const PROJECTS_DATA: ProjectItem[] = [
     id: "micmusicmixer",
     num: "05",
     vtName: "project-micmusicmixer",
-    tier: 2,
     title: "MicMusicMixer — Real-Time Audio & GPU AI Voice Studio",
     shortTitle: "MicMusicMixer",
     domain: "Desktop Systems & Local AI",
     year: "2026",
     category: "products",
-    stageVariant: "spec-architecture",
+    rigMode: "audio-hardware",
+    rigBadgeLabel: "3D DSP Console · .NET 8",
+    outcomeLine:
+      "48 kHz WASAPI virtual mixer with 35 zero-latency DSP FX and zero-Python ONNX DirectML GPU voice AI.",
     brandIcon: "/assets/micmusicmixer-icon.png",
     tags: ["C#", ".NET 8 WPF", "NAudio WASAPI", "ONNX DirectML", "LibVLCSharp", "SkiaSharp"],
     summary:
@@ -454,13 +495,15 @@ export const PROJECTS_DATA: ProjectItem[] = [
     id: "mr-impostor",
     num: "06",
     vtName: "project-mr-impostor",
-    tier: 2,
     title: "Mr. Impostor — Offline-First Pass-and-Play PWA",
     shortTitle: "Mr. Impostor",
     domain: "Offline-First Web App",
     year: "2026",
     category: "interactive",
-    stageVariant: "desktop-duo",
+    rigMode: "laptop",
+    rigBadgeLabel: "3D Laptop · Live PWA",
+    outcomeLine:
+      "Zero-dependency offline social deduction PWA live on Netlify with 700 curated word pairs.",
     liveUrl: "https://mr-impostor.netlify.app",
     tags: ["ES Modules JS", "Service Worker PWA", "Web Audio API", "Screen Wake Lock", "Netlify"],
     summary:
@@ -493,12 +536,14 @@ export const PROJECTS_DATA: ProjectItem[] = [
         label: "Home Screen",
         caption:
           "Offline-first pass-and-play social deduction PWA home screen in dark dossier styling.",
+        deviceTarget: "laptop",
       },
       {
         src: "/assets/impostor-play.png",
         label: "Lobby & Role Setup",
         caption:
           "Interactive player roster, saved groups, and hidden-role configuration for 3–20 players on one shared device.",
+        deviceTarget: "laptop",
       },
     ],
   },
@@ -506,13 +551,15 @@ export const PROJECTS_DATA: ProjectItem[] = [
     id: "trivia-attack",
     num: "07",
     vtName: "project-trivia-attack",
-    tier: 2,
     title: "Trivia Attack — 2D Educational RPG",
     shortTitle: "Trivia Attack",
     domain: "Interactive EdTech Game",
     year: "2026",
     category: "interactive",
-    stageVariant: "desktop-duo",
+    rigMode: "laptop",
+    rigBadgeLabel: "3D Laptop · Unity 6",
+    outcomeLine:
+      "Unity 6.5 (URP 2D) educational RPG powered by 1,449 verified curriculum questions across 5 worlds.",
     tags: ["Unity 6.5 (URP 2D)", "C#", "SpriteAnimator", "JSON Data"],
     summary:
       "Turn-based 2D educational RPG in Unity 6.5 (URP 2D) and C# where players progress across 5 academic worlds—from Elementary to Doctorate—by solving timed trivia challenges across 6 subjects.",
@@ -544,12 +591,14 @@ export const PROJECTS_DATA: ProjectItem[] = [
         label: "RPG Battle Scene",
         caption:
           "Turn-based educational RPG combat encounter with speed-bonus timer and equipped power-ups.",
+        deviceTarget: "laptop",
       },
       {
         src: "/assets/trivia-menu.png",
         label: "Main Menu & Modes",
         caption:
           "Main menu, academic world selection, game mode cards, and Honours badge progression.",
+        deviceTarget: "laptop",
       },
     ],
   },

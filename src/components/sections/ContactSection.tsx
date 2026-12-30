@@ -77,8 +77,12 @@ export function ContactSection() {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!name.trim() || !email.trim() || !brief.trim()) {
-      setFormError("Please enter your name, email address, and a short description of your project.");
-      setStatusAnnouncement("Form incomplete. Please fill in your name, email, and project brief.");
+      setFormError(
+        "Please enter your name, email address, and a short description of your project."
+      );
+      setStatusAnnouncement(
+        "Form incomplete. Please fill in your name, email, and project brief."
+      );
       return;
     }
     setFormError(null);
@@ -94,25 +98,25 @@ export function ContactSection() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="border-t border-line-subtle py-16 sm:py-24 lg:py-28"
+      className="border-t border-line-subtle/80 py-16 sm:py-24 lg:py-28"
     >
       <div className="mx-auto max-w-[1320px] px-4 sm:px-8 lg:px-12">
-        <div className="rounded-2xl border border-line-subtle bg-surface p-6 sm:p-10 lg:p-12">
+        <div className="chrome-panel rounded-2xl p-6 sm:p-10 lg:p-12">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
             {/* Left Column (5 cols): Direct Channels & Expectations */}
             <div className="min-w-0 lg:col-span-5">
-              <p className="font-mono text-xs font-medium uppercase tracking-[0.08em] text-accent">
+              <p className="font-mono text-xs font-medium uppercase tracking-[0.09em] text-ink">
                 05 / Project Inquiry
               </p>
 
               <h2
                 id="contact-heading"
-                className="mt-3 font-serif text-[clamp(2rem,3.4vw,3rem)] font-normal leading-[1.08] tracking-[-0.015em] text-ink"
+                className="display-heading mt-3 font-display text-[clamp(2rem,3.4vw,2.9rem)] font-bold leading-[1.06] text-ink"
               >
                 Have a manual workflow to replace or a product to ship?
               </h2>
 
-              <p className="mt-4 max-w-[44ch] text-[15px] leading-[1.65] text-ink-secondary">
+              <p className="mt-4 max-w-[44ch] text-[15px] leading-[1.68] text-ink-secondary">
                 Share the operational problem you want to solve or the software you&apos;re
                 planning. You speak directly with me—no intermediaries—and I reply personally within
                 24 hours.
@@ -122,10 +126,10 @@ export function ContactSection() {
               <div className="mt-8 divide-y divide-line-subtle border-y border-line-subtle">
                 <div className="flex flex-wrap items-center justify-between gap-2 py-3.5">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <Mail className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.6} aria-hidden="true" />
+                    <Mail className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.65} aria-hidden="true" />
                     <a
                       href={`mailto:${PROFILE_DATA.email}`}
-                      className="truncate font-mono text-[12.5px] text-ink transition-colors hover:text-accent"
+                      className="truncate font-mono text-[12.5px] text-ink transition-colors hover:underline"
                     >
                       {PROFILE_DATA.email}
                     </a>
@@ -133,11 +137,11 @@ export function ContactSection() {
                   <button
                     type="button"
                     onClick={handleCopyEmail}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-[5px] border border-line-strong bg-surface-alt px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.05em] text-ink transition-colors hover:border-accent hover:text-accent"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-[5px] border border-line-strong bg-surface-alt px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.05em] text-ink transition-colors hover:border-accent hover:bg-accent hover:text-accent-fg"
                   >
                     {emailCopied ? (
                       <>
-                        <Check className="h-3 w-3 text-accent" strokeWidth={2} aria-hidden="true" />
+                        <Check className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
                         <span>Copied</span>
                       </>
                     ) : (
@@ -150,10 +154,10 @@ export function ContactSection() {
                 </div>
 
                 <div className="flex items-center gap-2.5 py-3.5">
-                  <Phone className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.6} aria-hidden="true" />
+                  <Phone className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.65} aria-hidden="true" />
                   <a
                     href={`tel:${PROFILE_DATA.phone}`}
-                    className="font-mono text-[12.5px] text-ink transition-colors hover:text-accent"
+                    className="font-mono text-[12.5px] text-ink transition-colors hover:underline"
                   >
                     {PROFILE_DATA.phone}
                   </a>
@@ -161,7 +165,7 @@ export function ContactSection() {
                 </div>
 
                 <div className="flex items-center gap-2.5 py-3.5">
-                  <MapPin className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.6} aria-hidden="true" />
+                  <MapPin className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.65} aria-hidden="true" />
                   <span className="text-[13.5px] text-ink-secondary">
                     {PROFILE_DATA.location} · Local &amp; Remote
                   </span>
@@ -174,7 +178,7 @@ export function ContactSection() {
                   href={PROFILE_DATA.github}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-ink-secondary transition-colors hover:text-accent"
+                  className="inline-flex items-center gap-1 text-ink-secondary transition-colors hover:text-ink"
                 >
                   <span>GitHub</span>
                   <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
@@ -183,7 +187,7 @@ export function ContactSection() {
                   href={PROFILE_DATA.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-ink-secondary transition-colors hover:text-accent"
+                  className="inline-flex items-center gap-1 text-ink-secondary transition-colors hover:text-ink"
                 >
                   <span>Facebook</span>
                   <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
@@ -192,7 +196,7 @@ export function ContactSection() {
                   href={PROFILE_DATA.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-ink-secondary transition-colors hover:text-accent"
+                  className="inline-flex items-center gap-1 text-ink-secondary transition-colors hover:text-ink"
                 >
                   <span>Instagram</span>
                   <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
@@ -204,7 +208,7 @@ export function ContactSection() {
             <form onSubmit={handleSubmit} noValidate className="min-w-0 space-y-5 lg:col-span-7">
               {/* Project Type Radio Chips */}
               <fieldset>
-                <legend className="font-mono text-[11px] font-medium uppercase tracking-[0.07em] text-ink-muted">
+                <legend className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-muted">
                   Project Type
                 </legend>
                 <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -219,7 +223,7 @@ export function ContactSection() {
                           "flex cursor-pointer items-center justify-between gap-2 rounded-[6px] border px-3.5 py-2.5 text-[13px] font-medium transition-colors",
                           checked
                             ? "border-accent bg-accent text-accent-fg"
-                            : "border-line-strong bg-surface-alt/50 text-ink hover:border-accent"
+                            : "border-line-strong bg-surface-alt/60 text-ink hover:border-accent"
                         )}
                       >
                         <input
@@ -254,7 +258,7 @@ export function ContactSection() {
                     htmlFor="inquiry-name"
                     className="block font-mono text-[11px] font-medium uppercase tracking-[0.07em] text-ink-secondary"
                   >
-                    Full Name <span className="text-accent">*</span>
+                    Full Name <span className="text-ink">*</span>
                   </label>
                   <input
                     id="inquiry-name"
@@ -265,7 +269,7 @@ export function ContactSection() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g., Maria Santos"
-                    className="mt-1.5 h-11 w-full rounded-[6px] border border-line-strong bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="mt-1.5 h-11 w-full rounded-[6px] border border-line-strong bg-canvas/85 px-3.5 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   />
                 </div>
 
@@ -274,7 +278,7 @@ export function ContactSection() {
                     htmlFor="inquiry-email"
                     className="block font-mono text-[11px] font-medium uppercase tracking-[0.07em] text-ink-secondary"
                   >
-                    Email Address <span className="text-accent">*</span>
+                    Email Address <span className="text-ink">*</span>
                   </label>
                   <input
                     id="inquiry-email"
@@ -285,7 +289,7 @@ export function ContactSection() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@company.com"
-                    className="mt-1.5 h-11 w-full rounded-[6px] border border-line-strong bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="mt-1.5 h-11 w-full rounded-[6px] border border-line-strong bg-canvas/85 px-3.5 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   />
                 </div>
               </div>
@@ -307,7 +311,7 @@ export function ContactSection() {
                   value={organization}
                   onChange={(e) => setOrganization(e.target.value)}
                   placeholder="Clinic, local business, LGU office, or startup name"
-                  className="mt-1.5 h-11 w-full rounded-[6px] border border-line-strong bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="mt-1.5 h-11 w-full rounded-[6px] border border-line-strong bg-canvas/85 px-3.5 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 />
               </div>
 
@@ -317,7 +321,7 @@ export function ContactSection() {
                   htmlFor="inquiry-brief"
                   className="block font-mono text-[11px] font-medium uppercase tracking-[0.07em] text-ink-secondary"
                 >
-                  What problem are we solving? <span className="text-accent">*</span>
+                  What problem are we solving? <span className="text-ink">*</span>
                 </label>
                 <textarea
                   id="inquiry-brief"
@@ -327,12 +331,12 @@ export function ContactSection() {
                   value={brief}
                   onChange={(e) => setBrief(e.target.value)}
                   placeholder="e.g., We need a patient record and cashiering portal for our diagnostic clinic, or a mobile booking app with QR check-in..."
-                  className="mt-1.5 w-full rounded-[6px] border border-line-strong bg-canvas px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="mt-1.5 w-full rounded-[6px] border border-line-strong bg-canvas/85 px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 />
               </div>
 
               {formError && (
-                <p role="alert" className="font-mono text-xs text-accent">
+                <p role="alert" className="font-mono text-xs text-ink">
                   {formError}
                 </p>
               )}
@@ -341,20 +345,20 @@ export function ContactSection() {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="submit"
-                  className="inline-flex h-11 items-center gap-2 rounded-[6px] bg-accent px-5 text-sm font-medium text-accent-fg transition-transform duration-150 ease-architectural hover:-translate-y-[1px] hover:bg-accent-hover"
+                  className="inline-flex h-11 items-center gap-2 rounded-[6px] bg-accent px-5 text-sm font-semibold text-accent-fg transition-transform duration-150 ease-architectural hover:-translate-y-[1px] hover:bg-accent-hover"
                 >
                   <span>Draft Email Inquiry</span>
-                  <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  <ArrowUpRight className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
                   onClick={handleCopyBrief}
-                  className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-line-strong bg-surface-alt px-4 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                  className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-line-strong bg-surface-alt px-4 text-sm font-medium text-ink transition-colors hover:border-accent"
                 >
                   {briefCopied ? (
                     <>
-                      <Check className="h-4 w-4 text-accent" strokeWidth={2} aria-hidden="true" />
+                      <Check className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                       <span>Brief Copied</span>
                     </>
                   ) : (
@@ -367,7 +371,10 @@ export function ContactSection() {
               </div>
 
               {/* Polite Screen-Reader & Visual Feedback Region */}
-              <p aria-live="polite" className="min-h-[1.25rem] font-mono text-[11px] text-ink-muted">
+              <p
+                aria-live="polite"
+                className="min-h-[1.25rem] font-mono text-[11px] text-ink-muted"
+              >
                 {statusAnnouncement ||
                   "Opens your default email app with a pre-filled brief, or copy the brief in one click."}
               </p>

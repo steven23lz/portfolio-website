@@ -1,4 +1,57 @@
 export type ThemeMode = "light" | "dark";
+export type DeviceRigMode = "laptop" | "phone" | "dual-laptop-phone" | "audio-hardware";
+
+export interface DeviceScreenInput {
+  src: string;
+  label: string;
+  caption: string;
+  deviceTarget?: "laptop" | "phone";
+}
+
+export interface DeviceShowcase3DProps {
+  theme: ThemeMode;
+  rigMode: DeviceRigMode;
+  projectTitle: string;
+  laptopImage?: DeviceScreenInput;
+  phoneImage?: DeviceScreenInput;
+  brandIcon?: string;
+  onInspectFullscreen?: () => void;
+  className?: string;
+}
+
+export interface ObsidianChromeWorldProps {
+  scrollProgress: number;
+  theme: ThemeMode;
+  activeSection?: string;
+  className?: string;
+}
+
+export interface WorldTelemetry {
+  drawCalls: number;
+  triangles: number;
+  geometries: number;
+  textures: number;
+  dpr: number;
+  isRendering: boolean;
+  fpsEstimate: number;
+  scrollProgress: number;
+  activeSection: string;
+  theme: ThemeMode;
+}
+
+export interface DeviceStageTelemetry {
+  drawCalls: number;
+  triangles: number;
+  geometries: number;
+  textures: number;
+  dpr: number;
+  isRendering: boolean;
+  rigMode: DeviceRigMode;
+  fpsEstimate: number;
+  theme: ThemeMode;
+}
+
+// Legacy exports kept intact so existing sections remain type-safe during UI migration
 export type SystemTierId = "client-ui" | "logic-api" | "data-core" | "automation";
 
 export interface SystemHeroStageProps {
@@ -30,6 +83,11 @@ export interface SceneTelemetry {
   dpr: number;
   isRendering: boolean;
   fpsEstimate: number;
+}
+
+export interface Portfolio3DMetrics extends Partial<SceneTelemetry> {
+  world?: WorldTelemetry;
+  deviceStage?: DeviceStageTelemetry;
 }
 
 export interface SystemTierSpec {
@@ -78,6 +136,6 @@ export const SYSTEM_TIERS: readonly SystemTierSpec[] = [
 
 declare global {
   interface Window {
-    __PORTFOLIO_3D_METRICS__?: SceneTelemetry;
+    __PORTFOLIO_3D_METRICS__?: Portfolio3DMetrics;
   }
 }
