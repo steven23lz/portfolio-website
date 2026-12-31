@@ -16,6 +16,9 @@ export interface DeviceRigOptions {
   projectTitle: string;
   laptopImage?: DeviceScreenInput;
   phoneImage?: DeviceScreenInput;
+  phoneTrioImages?: DeviceScreenInput[];
+  activePhoneIndex?: number;
+  onSelectPhoneIndex?: (index: number) => void;
   brandIcon?: string;
   reducedMotion: boolean;
   onContextLost?: () => void;
@@ -28,8 +31,11 @@ export interface DeviceRigController {
     projectTitle: string,
     laptopImage?: DeviceScreenInput,
     phoneImage?: DeviceScreenInput,
-    brandIcon?: string
+    brandIcon?: string,
+    phoneTrioImages?: DeviceScreenInput[]
   ) => void;
+  setActivePhoneIndex: (index: number) => void;
+  setOnSelectPhoneIndex: (handler?: (index: number) => void) => void;
   setVisible: (visible: boolean) => void;
   setDocumentVisible: (visible: boolean) => void;
   setReducedMotion: (reduced: boolean) => void;
@@ -65,24 +71,36 @@ interface RigFraming {
   defaultPitch: number;
   pedestalY: number;
   pedestalRadius: number;
+  pullBackFactor: number;
 }
 
 const RIG_FRAMING: Record<DeviceRigMode, RigFraming> = {
   laptop: {
-    camPos: new THREE.Vector3(0, 1.15, 5.65),
-    camTarget: new THREE.Vector3(0, 0.32, 0),
-    defaultYaw: -0.24,
+    camPos: new THREE.Vector3(0, 1.12, 5.55),
+    camTarget: new THREE.Vector3(0, 0.3, 0),
+    defaultYaw: -0.22,
     defaultPitch: 0.05,
     pedestalY: -0.62,
     pedestalRadius: 2.38,
+    pullBackFactor: 1.72,
   },
   phone: {
-    camPos: new THREE.Vector3(0, 0.28, 4.3),
-    camTarget: new THREE.Vector3(0, 0.14, 0),
-    defaultYaw: -0.22,
+    camPos: new THREE.Vector3(0, 0.26, 4.25),
+    camTarget: new THREE.Vector3(0, 0.12, 0),
+    defaultYaw: -0.18,
     defaultPitch: 0.03,
     pedestalY: -1.26,
     pedestalRadius: 1.48,
+    pullBackFactor: 1.45,
+  },
+  "phone-trio": {
+    camPos: new THREE.Vector3(0, 0.26, 6.2),
+    camTarget: new THREE.Vector3(0, 0.02, 0.08),
+    defaultYaw: 0.0,
+    defaultPitch: 0.03,
+    pedestalY: -1.42,
+    pedestalRadius: 2.58,
+    pullBackFactor: 2.05,
   },
   "dual-laptop-phone": {
     camPos: new THREE.Vector3(0.0, 1.08, 6.85),
@@ -91,14 +109,16 @@ const RIG_FRAMING: Record<DeviceRigMode, RigFraming> = {
     defaultPitch: 0.05,
     pedestalY: -0.66,
     pedestalRadius: 2.68,
+    pullBackFactor: 1.78,
   },
   "audio-hardware": {
-    camPos: new THREE.Vector3(0, 1.56, 5.35),
+    camPos: new THREE.Vector3(0, 1.54, 5.32),
     camTarget: new THREE.Vector3(0, 0.04, 0.04),
-    defaultYaw: -0.2,
+    defaultYaw: -0.18,
     defaultPitch: 0.08,
     pedestalY: -0.54,
     pedestalRadius: 2.28,
+    pullBackFactor: 1.72,
   },
 };
 
@@ -137,14 +157,14 @@ function createContactShadowTexture(): THREE.CanvasTexture {
     const grad = ctx.createRadialGradient(
       size / 2,
       size / 2,
-      size * 0.05,
+      size * 0.04,
       size / 2,
       size / 2,
       size * 0.48
     );
-    grad.addColorStop(0, "rgba(0, 0, 0, 0.62)");
-    grad.addColorStop(0.45, "rgba(0, 0, 0, 0.30)");
-    grad.addColorStop(0.78, "rgba(0, 0, 0, 0.08)");
+    grad.addColorStop(0, "rgba(0, 0, 0, 0.64)");
+    grad.addColorStop(0.42, "rgba(0, 0, 0, 0.30)");
+    grad.addColorStop(0.76, "rgba(0, 0, 0, 0.08)");
     grad.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
@@ -156,7 +176,34 @@ function createContactShadowTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Generates a razor-sharp procedural laptop keyboard & Force Touch trackpad texture.
+ * Creates a clean monochrome radial cyclorama studio spotlight glow behind the hardware.
+ */
+function createStageGlowTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const cx = size / 2;
+    const cy = size / 2;
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.5);
+    grad.addColorStop(0.0, "rgba(242, 247, 255, 0.44)");
+    grad.addColorStop(0.28, "rgba(203, 218, 238, 0.22)");
+    grad.addColorStop(0.62, "rgba(138, 156, 182, 0.06)");
+    grad.addColorStop(1.0, "rgba(6, 6, 8, 0.0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates a razor-sharp procedural Natural Titanium / Space Silver laptop keyboard
+ * and Force Touch glass trackpad deck texture so the chassis pops in both themes.
  */
 function createKeyboardDeckTexture(theme: ThemeMode): THREE.CanvasTexture {
   const w = 1024;
@@ -168,12 +215,27 @@ function createKeyboardDeckTexture(theme: ThemeMode): THREE.CanvasTexture {
 
   if (ctx) {
     const isDark = theme === "dark";
-    // Deck surface base
-    ctx.fillStyle = isDark ? "#1C1E24" : "#C4C9D2";
+    // Natural Titanium machined aluminum deck surface (bright & crisp, never pitch black!)
+    const deckGrad = ctx.createLinearGradient(0, 0, 0, h);
+    if (isDark) {
+      deckGrad.addColorStop(0, "#BCC6D5");
+      deckGrad.addColorStop(0.5, "#B0BACB");
+      deckGrad.addColorStop(1, "#A3AEC0");
+    } else {
+      deckGrad.addColorStop(0, "#D3DAE5");
+      deckGrad.addColorStop(0.5, "#C7CFD9");
+      deckGrad.addColorStop(1, "#BAC3D0");
+    }
+    ctx.fillStyle = deckGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle speaker grille micro-dots flanking keyboard
-    ctx.fillStyle = isDark ? "rgba(0,0,0,0.45)" : "rgba(25,28,36,0.32)";
+    // Subtle machined perimeter highlight bevel
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+
+    // Precision laser-drilled speaker grille micro-dots flanking keyboard
+    ctx.fillStyle = "rgba(18, 22, 30, 0.44)";
     for (const startX of [48, 916]) {
       for (let gx = 0; gx < 60; gx += 7) {
         for (let gy = 56; gy < 372; gy += 7) {
@@ -184,15 +246,15 @@ function createKeyboardDeckTexture(theme: ThemeMode): THREE.CanvasTexture {
       }
     }
 
-    // Recessed keyboard well
+    // Recessed anodized black keyboard well
     const wellX = 124;
     const wellY = 48;
     const wellW = 776;
     const wellH = 338;
     drawRoundedRectPath(ctx, wellX, wellY, wellW, wellH, 14);
-    ctx.fillStyle = isDark ? "#0A0B0E" : "#181A20";
+    ctx.fillStyle = "#111319";
     ctx.fill();
-    ctx.strokeStyle = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.22)";
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -216,7 +278,6 @@ function createKeyboardDeckTexture(theme: ThemeMode): THREE.CanvasTexture {
 
       for (let c = 0; c < row.cols; c++) {
         let keyW = unitW;
-        // Spacebar proportion on bottom row
         if (r === 5) {
           if (c === 4) {
             keyW = unitW * 4.2 + gap * 3.2;
@@ -229,31 +290,31 @@ function createKeyboardDeckTexture(theme: ThemeMode): THREE.CanvasTexture {
         }
 
         drawRoundedRectPath(ctx, curX, curY, keyW, row.h, 6);
-        ctx.fillStyle = "#14161B";
+        ctx.fillStyle = "#1B1F28";
         ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,0.09)";
-        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = "rgba(255,255,255,0.16)";
+        ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        // Subtle key top specular line
-        ctx.fillStyle = "rgba(255,255,255,0.05)";
-        ctx.fillRect(curX + 5, curY + 3, Math.max(4, keyW - 10), 2);
+        // Crisp backlit silver-white top edge specular line
+        ctx.fillStyle = "rgba(226,232,240,0.14)";
+        ctx.fillRect(curX + 5, curY + 3, Math.max(4, keyW - 10), 2.2);
 
         curX += keyW + gap;
       }
       curY += row.h + gap;
     }
 
-    // Force Touch glass trackpad
+    // Precision machined Force Touch glass trackpad
     const tpW = 354;
     const tpH = 224;
     const tpX = (w - tpW) / 2;
     const tpY = 414;
     drawRoundedRectPath(ctx, tpX, tpY, tpW, tpH, 16);
-    ctx.fillStyle = isDark ? "#15171D" : "#B9BFC9";
+    ctx.fillStyle = isDark ? "#9CA7B8" : "#B4BDCB";
     ctx.fill();
-    ctx.strokeStyle = isDark ? "rgba(255,255,255,0.11)" : "rgba(0,0,0,0.16)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(15,23,42,0.28)";
+    ctx.lineWidth = 2.5;
     ctx.stroke();
   }
 
@@ -264,8 +325,8 @@ function createKeyboardDeckTexture(theme: ThemeMode): THREE.CanvasTexture {
 }
 
 /**
- * Draws an aspect-fit (`contain`) screenshot onto the dedicated OLED screen canvas
- * so zero UI pixels get stretched or cropped.
+ * Draws an aspect-fit (`contain`) screenshot onto the dedicated high-res OLED screen canvas
+ * so zero UI pixels get stretched or cropped, at vivid full-sRGB clarity.
  */
 function paintScreenSlot(
   slot: ScreenCanvasSlot,
@@ -290,15 +351,14 @@ function paintScreenSlot(
   ctx.fillRect(0, 0, w, h);
 
   if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-    const padX = aspect === "phone" ? 10 : 18;
-    const padTop = aspect === "phone" ? 56 : 16;
-    const padBottom = aspect === "phone" ? 26 : 16;
+    const padX = aspect === "phone" ? 6 : 12;
+    const padTop = aspect === "phone" ? 50 : 12;
+    const padBottom = aspect === "phone" ? 20 : 12;
     const availW = w - padX * 2;
     const availH = h - padTop - padBottom;
 
-    // Subtle ambient chrome header bar on phone top notch clearance
     if (aspect === "phone") {
-      ctx.fillStyle = "#090A0F";
+      ctx.fillStyle = "#090B10";
       ctx.fillRect(0, 0, w, padTop);
     }
 
@@ -312,32 +372,38 @@ function paintScreenSlot(
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, dx, dy, drawW, drawH);
 
-    // Subtle top edge glass sheen
-    const sheen = ctx.createLinearGradient(0, 0, w * 0.65, h * 0.45);
-    sheen.addColorStop(0, "rgba(255,255,255,0.06)");
+    // Subtle crisp glass anti-reflective edge sheen
+    const sheen = ctx.createLinearGradient(0, 0, w * 0.55, h * 0.35);
+    sheen.addColorStop(0, "rgba(255,255,255,0.05)");
     sheen.addColorStop(0.45, "rgba(255,255,255,0.0)");
-    sheen.addColorStop(1, "rgba(0,0,0,0.04)");
+    sheen.addColorStop(1, "rgba(0,0,0,0.0)");
     ctx.fillStyle = sheen;
     ctx.fillRect(0, 0, w, h);
   } else {
     // Crisp Obsidian monochrome studio placeholder while screenshot loads
     const grad = ctx.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, "#101218");
-    grad.addColorStop(1, "#07080B");
+    grad.addColorStop(0, "#12151D");
+    grad.addColorStop(1, "#080A0F");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
     ctx.lineWidth = 2;
     ctx.strokeRect(48, 48, w - 96, h - 96);
 
     ctx.fillStyle = "#F8FAFC";
-    ctx.font = aspect === "phone" ? "600 32px 'Space Grotesk', sans-serif" : "600 44px 'Space Grotesk', sans-serif";
+    ctx.font =
+      aspect === "phone"
+        ? "600 32px 'Space Grotesk', sans-serif"
+        : "600 44px 'Space Grotesk', sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(fallbackTitle.slice(0, 32), w / 2, h / 2 - 12);
 
-    ctx.fillStyle = "#94A3B8";
-    ctx.font = aspect === "phone" ? "400 22px 'JetBrains Mono', monospace" : "400 26px 'JetBrains Mono', monospace";
+    ctx.fillStyle = "#CBD5E1";
+    ctx.font =
+      aspect === "phone"
+        ? "400 22px 'JetBrains Mono', monospace"
+        : "400 26px 'JetBrains Mono', monospace";
     ctx.fillText(fallbackLabel.toUpperCase().slice(0, 36), w / 2, h / 2 + 34);
   }
 
@@ -348,27 +414,20 @@ function paintScreenSlot(
 /**
  * Draws the live angled OLED telemetry display for MicMusicMixer audio hardware.
  */
-function paintAudioOled(
-  handles: AudioRigHandles,
-  t: number,
-  projectTitle: string
-) {
+function paintAudioOled(handles: AudioRigHandles, t: number, projectTitle: string) {
   const { oledCanvas, oledCtx, oledTexture, brandImg } = handles;
   if (!oledCtx) return;
   const ctx = oledCtx;
   const w = oledCanvas.width;
   const h = oledCanvas.height;
 
-  // Deep OLED black panel
-  ctx.fillStyle = "#050609";
+  ctx.fillStyle = "#05070B";
   ctx.fillRect(0, 0, w, h);
 
-  // Hairline inner bezel border
-  ctx.strokeStyle = "rgba(255,255,255,0.16)";
+  ctx.strokeStyle = "rgba(226,232,240,0.24)";
   ctx.lineWidth = 3;
   ctx.strokeRect(14, 14, w - 28, h - 28);
 
-  // Header strip
   let titleOffsetX = 44;
   if (brandImg && brandImg.naturalWidth > 0) {
     const iconSize = 68;
@@ -380,37 +439,33 @@ function paintAudioOled(
     titleOffsetX = 128;
   }
 
-  ctx.fillStyle = "#F8FAFC";
+  ctx.fillStyle = "#FFFFFF";
   ctx.font = "700 40px 'Space Grotesk', system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.fillText(projectTitle || "MicMusicMixer", titleOffsetX, 72);
 
-  ctx.fillStyle = "#94A3B8";
+  ctx.fillStyle = "#CBD5E1";
   ctx.font = "500 22px 'JetBrains Mono', monospace";
   ctx.fillText("48kHz WASAPI · ONNX DirectML · RVC v2", titleOffsetX, 106);
 
-  // Top-right status pill
-  ctx.fillStyle = "rgba(255,255,255,0.10)";
+  ctx.fillStyle = "rgba(255,255,255,0.14)";
   drawRoundedRectPath(ctx, w - 242, 40, 198, 42, 8);
   ctx.fill();
-  ctx.fillStyle = "#E2E8F0";
+  ctx.fillStyle = "#F8FAFC";
   ctx.font = "600 20px 'JetBrains Mono', monospace";
   ctx.textAlign = "center";
   ctx.fillText("GPU · 0-LATENCY", w - 143, 68);
 
-  // Horizontal divider
-  ctx.fillStyle = "rgba(255,255,255,0.12)";
+  ctx.fillStyle = "rgba(255,255,255,0.16)";
   ctx.fillRect(42, 134, w - 84, 2);
 
-  // Live crisp silver-white dual DSP waveform oscilloscope
   const waveTop = 160;
   const waveH = 148;
   const waveMid = waveTop + waveH / 2;
   const waveLeft = 44;
   const waveW = w - 88;
 
-  // Grid hairlines
-  ctx.strokeStyle = "rgba(255,255,255,0.07)";
+  ctx.strokeStyle = "rgba(255,255,255,0.09)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(waveLeft, waveMid);
@@ -421,9 +476,8 @@ function paintAudioOled(
   ctx.lineTo(waveLeft + waveW, waveTop + waveH - 26);
   ctx.stroke();
 
-  // Primary chrome waveform trace
-  ctx.strokeStyle = "#F8FAFC";
-  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.lineWidth = 3.4;
   ctx.beginPath();
   const samples = 96;
   for (let i = 0; i <= samples; i++) {
@@ -442,9 +496,8 @@ function paintAudioOled(
   }
   ctx.stroke();
 
-  // Secondary subtle silver voice-conversion harmonic trace
-  ctx.strokeStyle = "rgba(203,213,225,0.45)";
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(186,230,253,0.58)";
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   for (let i = 0; i <= samples; i++) {
     const u = i / samples;
@@ -460,13 +513,12 @@ function paintAudioOled(
   }
   ctx.stroke();
 
-  // Bottom telemetry readout bar
   const dbVal = (-11.2 + Math.sin(t * 2.6) * 2.4).toFixed(1);
-  ctx.fillStyle = "rgba(255,255,255,0.12)";
+  ctx.fillStyle = "rgba(255,255,255,0.16)";
   ctx.fillRect(42, 330, w - 84, 2);
 
   ctx.textAlign = "left";
-  ctx.fillStyle = "#CBD5E1";
+  ctx.fillStyle = "#E2E8F0";
   ctx.font = "500 22px 'JetBrains Mono', monospace";
   ctx.fillText(`OUT: VB-CABLE   DSP: 35 FX   LEVEL: ${dbVal} dB`, 44, 378);
 
@@ -483,12 +535,14 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
   let currentTheme: ThemeMode = options.theme;
   let currentRigMode: DeviceRigMode = options.rigMode;
   let currentTitle = options.projectTitle;
+  let currentActivePhoneIndex = ((options.activePhoneIndex ?? 0) % 3 + 3) % 3;
+  let onSelectPhoneHandler = options.onSelectPhoneIndex;
   let isReducedMotion = options.reducedMotion;
   let isVisible = true;
   let isDocumentVisible = typeof document !== "undefined" ? !document.hidden : true;
   let isDisposed = false;
 
-  // ── WebGL Renderer (Alpha transparent so obsidian/gallery card breathes seamlessly) ──
+  // ── WebGL Renderer ──
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     alpha: true,
@@ -499,7 +553,7 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
   renderer.setPixelRatio(getOptimalDpr());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = currentTheme === "dark" ? 1.12 : 1.04;
+  renderer.toneMappingExposure = currentTheme === "dark" ? 1.22 : 1.06;
   renderer.setClearColor(0x000000, 0);
 
   const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 16);
@@ -518,21 +572,28 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
 
   const initW = Math.max(container.clientWidth || 640, 1);
   const initH = Math.max(container.clientHeight || 420, 1);
-  const camera = new THREE.PerspectiveCamera(34, initW / initH, 0.1, 40);
+  const camera = new THREE.PerspectiveCamera(34, initW / initH, 0.1, 45);
   renderer.setSize(initW, initH, false);
 
-  // ── Studio Product Photography Lights ──
-  const keyLight = new THREE.DirectionalLight("#FFFFFF", currentTheme === "dark" ? 2.1 : 1.85);
-  keyLight.position.set(4.8, 6.2, 5.4);
+  // ── Apple Keynote Studio Product Photography Lighting ──
+  const keyLight = new THREE.DirectionalLight("#FFFFFF", currentTheme === "dark" ? 2.65 : 2.15);
+  keyLight.position.set(5.2, 6.8, 6.2);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight("#E2ECFF", currentTheme === "dark" ? 2.5 : 1.55);
-  rimLight.position.set(-5.2, 3.0, -4.5);
+  const rimLight = new THREE.DirectionalLight("#E6F2FF", currentTheme === "dark" ? 3.4 : 2.0);
+  rimLight.position.set(-5.6, 4.2, -5.2);
   scene.add(rimLight);
 
-  const frontFill = new THREE.DirectionalLight("#CBD5E1", currentTheme === "dark" ? 0.65 : 0.9);
-  frontFill.position.set(0.0, 1.5, 6.5);
+  const frontFill = new THREE.DirectionalLight("#E2E8F0", currentTheme === "dark" ? 1.4 : 1.2);
+  frontFill.position.set(4.0, 1.8, 6.5);
   scene.add(frontFill);
+
+  const hemiLight = new THREE.HemisphereLight(
+    "#EEF4FF",
+    "#334155",
+    currentTheme === "dark" ? 0.88 : 0.95
+  );
+  scene.add(hemiLight);
 
   // ── Disposable Registry ──
   const disposablesGeo: THREE.BufferGeometry[] = [];
@@ -552,74 +613,74 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     return t;
   };
 
-  // ── Shared Precision Industrial Materials ──
+  // ── Apple Keynote Machined Natural Titanium & Mirror-Chamfered Silver Materials ──
   const chassisTitaniumMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: currentTheme === "dark" ? "#262932" : "#CBD0D9",
-      metalness: 0.92,
+      color: currentTheme === "dark" ? "#C8D0DC" : "#C0C8D6",
+      metalness: 0.88,
       roughness: 0.22,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.18,
-      envMapIntensity: currentTheme === "dark" ? 1.55 : 1.22,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.14,
+      envMapIntensity: currentTheme === "dark" ? 1.75 : 1.35,
     })
   );
 
   const brushedChromeMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: currentTheme === "dark" ? "#E2E8F0" : "#B8C0CC",
-      metalness: 1.0,
-      roughness: 0.12,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: currentTheme === "dark" ? 1.75 : 1.32,
+      color: currentTheme === "dark" ? "#F1F5F9" : "#D6DFEB",
+      metalness: 0.96,
+      roughness: 0.09,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: currentTheme === "dark" ? 2.0 : 1.45,
     })
   );
 
-  const darkAnodizedMat = trackMat(
+  const gunmetalTitaniumMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: currentTheme === "dark" ? "#20242E" : "#282C36",
-      metalness: 0.88,
+      color: currentTheme === "dark" ? "#768194" : "#566072",
+      metalness: 0.86,
       roughness: 0.24,
-      clearcoat: 0.4,
-      clearcoatRoughness: 0.18,
-      envMapIntensity: 1.5,
+      clearcoat: 0.48,
+      clearcoatRoughness: 0.16,
+      envMapIntensity: currentTheme === "dark" ? 1.65 : 1.25,
     })
   );
 
   const blackGlassMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: "#07080B",
+      color: "#0A0C12",
       metalness: 0.12,
-      roughness: 0.06,
+      roughness: 0.05,
       clearcoat: 1.0,
       clearcoatRoughness: 0.03,
-      envMapIntensity: 1.35,
+      envMapIntensity: 1.45,
     })
   );
 
   const rearSatinGlassMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: currentTheme === "dark" ? "#141720" : "#252934",
-      metalness: 0.32,
-      roughness: 0.24,
-      clearcoat: 0.8,
-      clearcoatRoughness: 0.15,
-      envMapIntensity: 1.2,
+      color: currentTheme === "dark" ? "#545E70" : "#6E788A",
+      metalness: 0.45,
+      roughness: 0.26,
+      clearcoat: 0.78,
+      clearcoatRoughness: 0.14,
+      envMapIntensity: 1.4,
     })
   );
 
   const pedestalMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: currentTheme === "dark" ? "#0C0E13" : "#E4E7EE",
-      metalness: 0.72,
-      roughness: 0.26,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.14,
-      envMapIntensity: currentTheme === "dark" ? 1.3 : 0.95,
+      color: currentTheme === "dark" ? "#222836" : "#E5E9F0",
+      metalness: 0.68,
+      roughness: 0.22,
+      clearcoat: 0.88,
+      clearcoatRoughness: 0.1,
+      envMapIntensity: currentTheme === "dark" ? 1.5 : 1.05,
     })
   );
 
-  // Keyboard texture (swappable on theme)
+  // Keyboard texture (Natural Titanium aluminum deck with crisp dark keycaps)
   const keyboardDarkTex = trackTex(createKeyboardDeckTexture("dark"));
   const keyboardLightTex = trackTex(createKeyboardDeckTexture("light"));
   keyboardDarkTex.anisotropy = maxAnisotropy;
@@ -628,13 +689,13 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
   const keyboardDeckMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: currentTheme === "dark" ? keyboardDarkTex : keyboardLightTex,
-      roughness: 0.42,
-      metalness: 0.35,
-      envMapIntensity: 0.9,
+      roughness: 0.36,
+      metalness: 0.42,
+      envMapIntensity: 1.05,
     })
   );
 
-  // ── Aspect-Fit OLED Screen Texture Slots ──
+  // ── Aspect-Fit Vivid Full-sRGB OLED Screen Texture Slots ──
   const createSlot = (aspect: "laptop" | "phone"): ScreenCanvasSlot => {
     const c = document.createElement("canvas");
     c.width = aspect === "laptop" ? 1600 : 720;
@@ -656,30 +717,32 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
 
   const laptopSlot = createSlot("laptop");
   const phoneSlot = createSlot("phone");
+  const trioSlots: [ScreenCanvasSlot, ScreenCanvasSlot, ScreenCanvasSlot] = [
+    createSlot("phone"),
+    createSlot("phone"),
+    createSlot("phone"),
+  ];
 
-  const laptopScreenMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: "#090A0E",
-      emissive: "#FFFFFF",
-      emissiveMap: laptopSlot.texture,
-      emissiveIntensity: 0.98,
-      roughness: 0.24,
-      metalness: 0.02,
-      envMapIntensity: 0.16,
-    })
-  );
+  // Full-luminance un-washed OLED display material (toneMapped: false preserves crisp app UI contrast!)
+  const createOledScreenMat = (slot: ScreenCanvasSlot) =>
+    trackMat(
+      new THREE.MeshBasicMaterial({
+        map: slot.texture,
+        toneMapped: false,
+      })
+    );
 
-  const phoneScreenMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: "#090A0E",
-      emissive: "#FFFFFF",
-      emissiveMap: phoneSlot.texture,
-      emissiveIntensity: 0.98,
-      roughness: 0.22,
-      metalness: 0.02,
-      envMapIntensity: 0.18,
-    })
-  );
+  const laptopScreenMat = createOledScreenMat(laptopSlot);
+  const phoneScreenMat = createOledScreenMat(phoneSlot);
+  const trioScreenMats: [
+    THREE.MeshBasicMaterial,
+    THREE.MeshBasicMaterial,
+    THREE.MeshBasicMaterial
+  ] = [
+    createOledScreenMat(trioSlots[0]),
+    createOledScreenMat(trioSlots[1]),
+    createOledScreenMat(trioSlots[2]),
+  ];
 
   // ── Image Loading Cache ──
   const imageCache = new Map<string, HTMLImageElement>();
@@ -712,7 +775,6 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
       return;
     }
 
-    // Immediate obsidian frame while loading
     paintScreenSlot(slot, null, title, label);
 
     const img = new Image();
@@ -736,142 +798,167 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     img.src = src;
   };
 
-  // ── Build Sculpted Hardware Assemblies ──
+  // ── Build Sculpted Natural-Titanium Hardware Assemblies ──
 
   const buildLaptopAssembly = (): THREE.Group => {
     const group = new THREE.Group();
 
-    // Chamfered unibody base deck
-    const baseGeo = trackGeo(new RoundedBoxGeometry(3.26, 0.105, 2.2, 4, 0.042));
+    // Chamfered Natural Titanium unibody base deck
+    const baseGeo = trackGeo(new RoundedBoxGeometry(3.28, 0.11, 2.22, 5, 0.044));
     const baseMesh = new THREE.Mesh(baseGeo, chassisTitaniumMat);
     baseMesh.position.set(0, 0, 0);
     group.add(baseMesh);
 
+    // Bright mirror-chrome upper base chamfer accent strip
+    const baseTrimGeo = trackGeo(new RoundedBoxGeometry(3.29, 0.014, 2.23, 3, 0.008));
+    const baseTrim = new THREE.Mesh(baseTrimGeo, brushedChromeMat);
+    baseTrim.position.set(0, 0.044, 0);
+    group.add(baseTrim);
+
     // Front thumb scoop lip
-    const scoopGeo = trackGeo(new RoundedBoxGeometry(0.56, 0.03, 0.05, 2, 0.01));
-    const scoopMesh = new THREE.Mesh(scoopGeo, darkAnodizedMat);
-    scoopMesh.position.set(0, 0.032, 1.09);
+    const scoopGeo = trackGeo(new RoundedBoxGeometry(0.56, 0.032, 0.052, 2, 0.01));
+    const scoopMesh = new THREE.Mesh(scoopGeo, gunmetalTitaniumMat);
+    scoopMesh.position.set(0, 0.034, 1.1);
     group.add(scoopMesh);
 
     // Top keyboard + trackpad deck plane
-    const deckGeo = trackGeo(new THREE.PlaneGeometry(3.06, 2.02));
+    const deckGeo = trackGeo(new THREE.PlaneGeometry(3.08, 2.04));
     deckGeo.rotateX(-Math.PI / 2);
     const deckMesh = new THREE.Mesh(deckGeo, keyboardDeckMat);
-    deckMesh.position.set(0, 0.054, 0.01);
+    deckMesh.position.set(0, 0.057, 0.01);
     group.add(deckMesh);
 
     // Rear precision hinge barrel
-    const hingeGeo = trackGeo(new THREE.CylinderGeometry(0.044, 0.044, 2.08, 20));
+    const hingeGeo = trackGeo(new THREE.CylinderGeometry(0.046, 0.046, 2.12, 24));
     hingeGeo.rotateZ(Math.PI / 2);
-    const hingeMesh = new THREE.Mesh(hingeGeo, darkAnodizedMat);
-    hingeMesh.position.set(0, 0.058, -1.06);
+    const hingeMesh = new THREE.Mesh(hingeGeo, gunmetalTitaniumMat);
+    hingeMesh.position.set(0, 0.06, -1.07);
     group.add(hingeMesh);
 
     // Display lid assembly pivoted cleanly at 106° open angle (16° back from vertical)
     const lidPivot = new THREE.Group();
-    lidPivot.position.set(0, 0.058, -1.06);
+    lidPivot.position.set(0, 0.06, -1.07);
     lidPivot.rotation.x = -THREE.MathUtils.degToRad(16);
     group.add(lidPivot);
 
-    const lidH = 2.08;
+    const lidH = 2.1;
     const lidCenterY = lidH / 2 + 0.03;
 
-    // Razor-thin anodized aluminum display lid shell
-    const lidGeo = trackGeo(new RoundedBoxGeometry(3.24, lidH, 0.064, 4, 0.03));
+    // Razor-thin Natural Titanium display lid shell
+    const lidGeo = trackGeo(new RoundedBoxGeometry(3.26, lidH, 0.068, 5, 0.032));
     const lidMesh = new THREE.Mesh(lidGeo, chassisTitaniumMat);
     lidMesh.position.set(0, lidCenterY, 0);
     lidPivot.add(lidMesh);
 
-    // Glossy edge-to-edge black glass bezel
+    // Mirror-chrome chamfered front bezel frame rim (pops brightly against obsidian!)
+    const lidRimGeo = trackGeo(new RoundedBoxGeometry(3.275, lidH + 0.014, 0.018, 4, 0.018));
+    const lidRim = new THREE.Mesh(lidRimGeo, brushedChromeMat);
+    lidRim.position.set(0, lidCenterY, 0.022);
+    lidPivot.add(lidRim);
+
+    // Glossy edge-to-edge black glass display bezel
     const bezelGeo = trackGeo(new RoundedBoxGeometry(3.16, 2.0, 0.014, 3, 0.014));
     const bezelMesh = new THREE.Mesh(bezelGeo, blackGlassMat);
-    bezelMesh.position.set(0, lidCenterY, 0.03);
+    bezelMesh.position.set(0, lidCenterY, 0.032);
     lidPivot.add(bezelMesh);
 
     // Subtle webcam pill lens dot
     const camGeo = trackGeo(new THREE.CircleGeometry(0.018, 16));
     const camMesh = new THREE.Mesh(camGeo, brushedChromeMat);
-    camMesh.position.set(0, lidCenterY + 0.96, 0.039);
+    camMesh.position.set(0, lidCenterY + 0.96, 0.041);
     lidPivot.add(camMesh);
 
-    // 16:10 OLED Screen Plane
-    const screenGeo = trackGeo(new THREE.PlaneGeometry(3.0, 1.875));
+    // Vivid 16:10 OLED Screen Plane
+    const screenGeo = trackGeo(new THREE.PlaneGeometry(3.02, 1.885));
     const screenMesh = new THREE.Mesh(screenGeo, laptopScreenMat);
-    screenMesh.position.set(0, lidCenterY - 0.015, 0.039);
+    screenMesh.position.set(0, lidCenterY - 0.012, 0.041);
     lidPivot.add(screenMesh);
 
-    // Minimal machined rear lid chrome emblem (visible on 360° orbit!)
-    const emblemGeo = trackGeo(new THREE.OctahedronGeometry(0.16, 0));
+    // Machined rear lid mirror-chrome emblem (visible on 360° orbit!)
+    const emblemGeo = trackGeo(new THREE.OctahedronGeometry(0.17, 0));
     emblemGeo.scale(1, 1, 0.08);
     const emblemMesh = new THREE.Mesh(emblemGeo, brushedChromeMat);
-    emblemMesh.position.set(0, lidCenterY + 0.04, -0.035);
+    emblemMesh.position.set(0, lidCenterY + 0.04, -0.037);
     lidPivot.add(emblemMesh);
 
     return group;
   };
 
-  const buildPhoneAssembly = (): THREE.Group => {
+  const buildPhoneAssembly = (
+    screenMat: THREE.Material,
+    trioIndex?: number
+  ): THREE.Group => {
     const group = new THREE.Group();
 
-    // Sculpted titanium unibody chassis
-    const bodyGeo = trackGeo(new RoundedBoxGeometry(1.16, 2.4, 0.122, 5, 0.056));
-    const bodyMesh = new THREE.Mesh(bodyGeo, brushedChromeMat);
+    // Sculpted Natural Titanium unibody chassis
+    const bodyGeo = trackGeo(new RoundedBoxGeometry(1.18, 2.42, 0.126, 5, 0.058));
+    const bodyMesh = new THREE.Mesh(bodyGeo, chassisTitaniumMat);
     group.add(bodyMesh);
 
+    // Bright mirror-chamfered platinum outer front & rear frame rails
+    const frontRimGeo = trackGeo(new RoundedBoxGeometry(1.192, 2.432, 0.022, 4, 0.055));
+    const frontRim = new THREE.Mesh(frontRimGeo, brushedChromeMat);
+    frontRim.position.set(0, 0, 0.042);
+    group.add(frontRim);
+
+    const rearRim = new THREE.Mesh(frontRimGeo, brushedChromeMat);
+    rearRim.position.set(0, 0, -0.042);
+    group.add(rearRim);
+
     // Side metallic hardware buttons (power right, action + volume left)
-    const powerGeo = trackGeo(new RoundedBoxGeometry(0.024, 0.28, 0.034, 2, 0.008));
+    const powerGeo = trackGeo(new RoundedBoxGeometry(0.026, 0.28, 0.038, 2, 0.008));
     const powerMesh = new THREE.Mesh(powerGeo, brushedChromeMat);
-    powerMesh.position.set(0.588, 0.22, 0);
+    powerMesh.position.set(0.598, 0.22, 0);
     group.add(powerMesh);
 
-    const actionGeo = trackGeo(new RoundedBoxGeometry(0.022, 0.11, 0.034, 2, 0.008));
+    const actionGeo = trackGeo(new RoundedBoxGeometry(0.024, 0.11, 0.038, 2, 0.008));
     const actionMesh = new THREE.Mesh(actionGeo, brushedChromeMat);
-    actionMesh.position.set(-0.588, 0.58, 0);
+    actionMesh.position.set(-0.598, 0.58, 0);
     group.add(actionMesh);
 
-    const volGeo = trackGeo(new RoundedBoxGeometry(0.022, 0.2, 0.034, 2, 0.008));
+    const volGeo = trackGeo(new RoundedBoxGeometry(0.024, 0.2, 0.038, 2, 0.008));
     const volUp = new THREE.Mesh(volGeo, brushedChromeMat);
-    volUp.position.set(-0.588, 0.32, 0);
+    volUp.position.set(-0.598, 0.32, 0);
     const volDown = new THREE.Mesh(volGeo, brushedChromeMat);
-    volDown.position.set(-0.588, 0.05, 0);
+    volDown.position.set(-0.598, 0.05, 0);
     group.add(volUp, volDown);
 
     // Edge-to-edge black glass front plate
-    const frontGlassGeo = trackGeo(new RoundedBoxGeometry(1.09, 2.33, 0.014, 4, 0.044));
+    const frontGlassGeo = trackGeo(new RoundedBoxGeometry(1.1, 2.34, 0.014, 4, 0.044));
     const frontGlass = new THREE.Mesh(frontGlassGeo, blackGlassMat);
-    frontGlass.position.set(0, 0, 0.058);
+    frontGlass.position.set(0, 0, 0.06);
     group.add(frontGlass);
 
-    // 9:19.5 Portrait OLED Screen Plane
-    const screenGeo = trackGeo(new THREE.PlaneGeometry(1.02, 2.21));
-    const screenMesh = new THREE.Mesh(screenGeo, phoneScreenMat);
-    screenMesh.position.set(0, 0, 0.067);
+    // Crisp 9:19.5 Portrait OLED Screen Plane
+    const screenGeo = trackGeo(new THREE.PlaneGeometry(1.035, 2.23));
+    const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+    screenMesh.position.set(0, 0, 0.069);
     group.add(screenMesh);
 
     // Sleek top pill camera island cleanly above screen header
-    const pillGeo = trackGeo(new RoundedBoxGeometry(0.22, 0.042, 0.008, 3, 0.018));
+    const pillGeo = trackGeo(new RoundedBoxGeometry(0.22, 0.04, 0.008, 3, 0.018));
     const pillMesh = new THREE.Mesh(pillGeo, blackGlassMat);
-    pillMesh.position.set(0, 1.06, 0.07);
+    pillMesh.position.set(0, 1.07, 0.072);
     group.add(pillMesh);
 
     const frontLensGeo = trackGeo(new THREE.CircleGeometry(0.012, 14));
     const frontLens = new THREE.Mesh(frontLensGeo, brushedChromeMat);
-    frontLens.position.set(0.056, 1.06, 0.075);
+    frontLens.position.set(0.056, 1.07, 0.077);
     group.add(frontLens);
 
-    // Rear smoked satin glass backplate
-    const backGlassGeo = trackGeo(new RoundedBoxGeometry(1.08, 2.32, 0.012, 4, 0.044));
+    // Rear frosted Natural Titanium satin glass backplate
+    const backGlassGeo = trackGeo(new RoundedBoxGeometry(1.09, 2.33, 0.012, 4, 0.044));
     const backGlass = new THREE.Mesh(backGlassGeo, rearSatinGlassMat);
-    backGlass.position.set(0, 0, -0.059);
+    backGlass.position.set(0, 0, -0.061);
     group.add(backGlass);
 
-    // Rear flagship triple-lens camera plateau (rewards 360° orbit inspection)
-    const plateauGeo = trackGeo(new RoundedBoxGeometry(0.46, 0.48, 0.036, 4, 0.068));
-    const plateau = new THREE.Mesh(plateauGeo, blackGlassMat);
-    plateau.position.set(-0.22, 0.76, -0.074);
+    // Rear flagship triple-lens camera plateau (gleams on 360° orbit inspection)
+    const plateauGeo = trackGeo(new RoundedBoxGeometry(0.47, 0.49, 0.036, 4, 0.068));
+    const plateau = new THREE.Mesh(plateauGeo, gunmetalTitaniumMat);
+    plateau.position.set(-0.22, 0.76, -0.076);
     group.add(plateau);
 
-    const lensRingGeo = trackGeo(new THREE.CylinderGeometry(0.088, 0.092, 0.032, 24));
+    const lensRingGeo = trackGeo(new THREE.CylinderGeometry(0.09, 0.094, 0.034, 24));
     lensRingGeo.rotateX(Math.PI / 2);
     const lensGlassGeo = trackGeo(new THREE.CircleGeometry(0.068, 20));
 
@@ -882,11 +969,18 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     ];
     for (const [lx, ly] of lensCoords) {
       const ring = new THREE.Mesh(lensRingGeo, brushedChromeMat);
-      ring.position.set(lx, ly, -0.095);
+      ring.position.set(lx, ly, -0.096);
       const glass = new THREE.Mesh(lensGlassGeo, blackGlassMat);
       glass.rotation.y = Math.PI;
-      glass.position.set(lx, ly, -0.112);
+      glass.position.set(lx, ly, -0.114);
       group.add(ring, glass);
+    }
+
+    if (typeof trioIndex === "number") {
+      group.userData.trioPhoneIndex = trioIndex;
+      group.traverse((child) => {
+        child.userData.trioPhoneIndex = trioIndex;
+      });
     }
 
     return group;
@@ -895,7 +989,7 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
   const buildAudioHardwareAssembly = (): AudioRigHandles => {
     const group = new THREE.Group();
 
-    // Sculpted trapezoidal studio desktop console wedge (ExtrudeGeometry)
+    // Sculpted trapezoidal studio desktop console wedge (Brushed Gunmetal Titanium + Natural Titanium faceplate)
     const profile = new THREE.Shape();
     profile.moveTo(-0.98, 0);
     profile.lineTo(0.98, 0);
@@ -912,43 +1006,47 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
         bevelSegments: 4,
       })
     );
-    // Center & orient so sloped face faces +Z (toward user) and width runs along X
     wedgeGeo.translate(0, 0, -1.48);
     wedgeGeo.rotateY(-Math.PI / 2);
-    const wedgeMesh = new THREE.Mesh(wedgeGeo, darkAnodizedMat);
+    const wedgeMesh = new THREE.Mesh(wedgeGeo, gunmetalTitaniumMat);
     wedgeMesh.position.y = -0.34;
     group.add(wedgeMesh);
 
-    // Twin machined silver-chrome side cheek plates
+    // Twin machined bright Natural Titanium side cheek plates
     const cheekGeo = trackGeo(
       new THREE.ExtrudeGeometry(profile, {
-        depth: 0.075,
+        depth: 0.082,
         bevelEnabled: true,
-        bevelThickness: 0.018,
-        bevelSize: 0.016,
-        bevelSegments: 3,
+        bevelThickness: 0.02,
+        bevelSize: 0.018,
+        bevelSegments: 4,
       })
     );
-    cheekGeo.translate(0, 0, -0.0375);
+    cheekGeo.translate(0, 0, -0.041);
     cheekGeo.rotateY(-Math.PI / 2);
-    const leftCheek = new THREE.Mesh(cheekGeo, brushedChromeMat);
+    const leftCheek = new THREE.Mesh(cheekGeo, chassisTitaniumMat);
     leftCheek.position.set(-1.55, -0.34, 0);
-    const rightCheek = new THREE.Mesh(cheekGeo, brushedChromeMat);
+    const rightCheek = new THREE.Mesh(cheekGeo, chassisTitaniumMat);
     rightCheek.position.set(1.55, -0.34, 0);
     group.add(leftCheek, rightCheek);
 
     // Sloped control surface group aligned exactly with the top inclined plane
-    // Slope runs from (z=-0.98, y=0.84) to (z=+0.98, y=0.30) -> dy=-0.54, dz=+1.96
     const slopeAngle = Math.atan2(0.54, 1.96);
     const deckGroup = new THREE.Group();
     deckGroup.position.set(0, -0.34 + 0.57 + 0.046, 0);
     deckGroup.rotation.x = slopeAngle;
     group.add(deckGroup);
 
+    // Bright machined Natural Titanium top faceplate bezel (makes the entire console gleam!)
+    const faceplateGeo = trackGeo(new RoundedBoxGeometry(2.94, 0.016, 1.96, 3, 0.01));
+    const faceplateMesh = new THREE.Mesh(faceplateGeo, chassisTitaniumMat);
+    faceplateMesh.position.set(0, 0.002, 0);
+    deckGroup.add(faceplateMesh);
+
     // Recessed glossy OLED screen bezel on upper-left deck
-    const oledBezelGeo = trackGeo(new RoundedBoxGeometry(1.66, 0.025, 0.72, 3, 0.012));
+    const oledBezelGeo = trackGeo(new RoundedBoxGeometry(1.68, 0.028, 0.74, 3, 0.014));
     const oledBezel = new THREE.Mesh(oledBezelGeo, blackGlassMat);
-    oledBezel.position.set(-0.56, 0.012, -0.44);
+    oledBezel.position.set(-0.56, 0.016, -0.44);
     deckGroup.add(oledBezel);
 
     const oledCanvas = document.createElement("canvas");
@@ -959,26 +1057,27 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     oledTexture.anisotropy = maxAnisotropy;
 
     const oledMat = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: "#050608",
-        emissive: "#FFFFFF",
-        emissiveMap: oledTexture,
-        emissiveIntensity: 1.0,
-        roughness: 0.08,
-        metalness: 0.04,
+      new THREE.MeshBasicMaterial({
+        map: oledTexture,
+        toneMapped: false,
       })
     );
-    const oledPlaneGeo = trackGeo(new THREE.PlaneGeometry(1.56, 0.64));
+    const oledPlaneGeo = trackGeo(new THREE.PlaneGeometry(1.58, 0.65));
     oledPlaneGeo.rotateX(-Math.PI / 2);
     const oledMesh = new THREE.Mesh(oledPlaneGeo, oledMat);
-    oledMesh.position.set(-0.56, 0.028, -0.44);
+    oledMesh.position.set(-0.56, 0.032, -0.44);
     deckGroup.add(oledMesh);
 
-    // Stereo LED Level Meter Array (2 columns × 14 precision studio silver-white bars)
+    // Stereo LED Level Meter Array (2 columns × 14 studio silver-white bars inside dark recessed bay)
+    const meterBayGeo = trackGeo(new RoundedBoxGeometry(0.42, 0.018, 0.72, 2, 0.008));
+    const meterBay = new THREE.Mesh(meterBayGeo, blackGlassMat);
+    meterBay.position.set(0.52, 0.012, -0.44);
+    deckGroup.add(meterBay);
+
     const meterCols = 2;
     const meterRows = 14;
     const meterCount = meterCols * meterRows;
-    const barGeo = trackGeo(new THREE.BoxGeometry(0.11, 0.014, 0.026));
+    const barGeo = trackGeo(new THREE.BoxGeometry(0.11, 0.016, 0.026));
     const barMat = trackMat(
       new THREE.MeshBasicMaterial({
         color: "#FFFFFF",
@@ -988,13 +1087,13 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     const meterInstanced = new THREE.InstancedMesh(barGeo, barMat, meterCount);
     const meterBasePositions: THREE.Vector3[] = [];
     const dummy = new THREE.Object3D();
-    const initBarColor = new THREE.Color(0.18, 0.19, 0.22);
+    const initBarColor = new THREE.Color(0.22, 0.24, 0.28);
     let idx = 0;
     for (let col = 0; col < meterCols; col++) {
       for (let row = 0; row < meterRows; row++) {
         const px = 0.44 + col * 0.16;
         const pz = -0.14 - row * 0.044;
-        const pos = new THREE.Vector3(px, 0.018, pz);
+        const pos = new THREE.Vector3(px, 0.024, pz);
         meterBasePositions.push(pos);
         dummy.position.copy(pos);
         dummy.scale.set(1, 1, 1);
@@ -1010,26 +1109,26 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     }
     deckGroup.add(meterInstanced);
 
-    // Shared knob materials & geometries for low GPU footprint
     const haloMat = trackMat(
       new THREE.MeshBasicMaterial({
-        color: "#F8FAFC",
+        color: "#FFFFFF",
         transparent: true,
-        opacity: 0.78,
+        opacity: 0.85,
+        toneMapped: false,
       })
     );
-    const notchMat = trackMat(new THREE.MeshBasicMaterial({ color: "#FFFFFF" }));
+    const notchMat = trackMat(new THREE.MeshBasicMaterial({ color: "#0B0D12" }));
 
     const smallBarrelGeo = trackGeo(new THREE.CylinderGeometry(0.104, 0.11, 0.125, 28));
     const smallCapGeo = trackGeo(new THREE.CylinderGeometry(0.098, 0.104, 0.018, 28));
     const smallNotchGeo = trackGeo(new THREE.BoxGeometry(0.016, 0.012, 0.052));
-    const smallHaloGeo = trackGeo(new THREE.RingGeometry(0.126, 0.144, 32));
+    const smallHaloGeo = trackGeo(new THREE.RingGeometry(0.126, 0.146, 32));
     smallHaloGeo.rotateX(-Math.PI / 2);
 
     const heroBarrelGeo = trackGeo(new THREE.CylinderGeometry(0.198, 0.21, 0.16, 32));
     const heroCapGeo = trackGeo(new THREE.CylinderGeometry(0.185, 0.198, 0.018, 32));
     const heroNotchGeo = trackGeo(new THREE.BoxGeometry(0.018, 0.012, 0.1));
-    const heroHaloGeo = trackGeo(new THREE.RingGeometry(0.228, 0.246, 36));
+    const heroHaloGeo = trackGeo(new THREE.RingGeometry(0.228, 0.25, 36));
     heroHaloGeo.rotateX(-Math.PI / 2);
 
     const addRotaryKnob = (
@@ -1040,7 +1139,7 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
       withHalo = false
     ) => {
       const kGroup = new THREE.Group();
-      kGroup.position.set(x, 0.01, z);
+      kGroup.position.set(x, 0.014, z);
       const height = isHero ? 0.16 : 0.125;
       const radius = isHero ? 0.21 : 0.11;
 
@@ -1050,7 +1149,7 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
         kGroup.add(halo);
       }
 
-      const barrel = new THREE.Mesh(isHero ? heroBarrelGeo : smallBarrelGeo, chassisTitaniumMat);
+      const barrel = new THREE.Mesh(isHero ? heroBarrelGeo : smallBarrelGeo, gunmetalTitaniumMat);
       barrel.position.y = height / 2;
       kGroup.add(barrel);
 
@@ -1077,15 +1176,15 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     }
 
     // 2 Machined Linear Fader Sliders on lower-left deck (Mic + Music)
-    const faderSlotGeo = trackGeo(new THREE.BoxGeometry(0.045, 0.012, 0.68));
-    const faderCapGeo = trackGeo(new RoundedBoxGeometry(0.16, 0.075, 0.11, 3, 0.016));
+    const faderSlotGeo = trackGeo(new THREE.BoxGeometry(0.052, 0.014, 0.7));
+    const faderCapGeo = trackGeo(new RoundedBoxGeometry(0.17, 0.08, 0.115, 3, 0.016));
     const faderXs = [-1.14, -0.76];
     const faderZs = [0.36, 0.52];
     for (let i = 0; i < faderXs.length; i++) {
       const slot = new THREE.Mesh(faderSlotGeo, blackGlassMat);
-      slot.position.set(faderXs[i], 0.008, 0.44);
+      slot.position.set(faderXs[i], 0.012, 0.44);
       const cap = new THREE.Mesh(faderCapGeo, brushedChromeMat);
-      cap.position.set(faderXs[i], 0.048, faderZs[i]);
+      cap.position.set(faderXs[i], 0.054, faderZs[i]);
       deckGroup.add(slot, cap);
     }
 
@@ -1114,49 +1213,134 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     };
   };
 
-  // ── Master Interactive Rig Pivot + Studio Pedestal ──
+  // ── Master Interactive Rig Pivot + Studio Pedestal + Radial Cyclorama Spotlight ──
   const stageRoot = new THREE.Group();
   scene.add(stageRoot);
 
-  // Sculpted circular studio pedestal + razor chrome collar + soft contact shadow
+  // Subtle radial studio spotlight cyclorama glow directly behind hardware
+  const stageGlowTex = trackTex(createStageGlowTexture());
+  const stageGlowGeo = trackGeo(new THREE.PlaneGeometry(7.2, 5.8));
+  const stageGlowMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      map: stageGlowTex,
+      transparent: true,
+      opacity: currentTheme === "dark" ? 0.72 : 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    })
+  );
+  const stageGlowMesh = new THREE.Mesh(stageGlowGeo, stageGlowMat);
+  stageGlowMesh.position.set(0, 0.22, -2.55);
+  scene.add(stageGlowMesh);
+
+  // Sculpted circular studio pedestal + mirror-platinum collar + subtle outer ring + soft contact shadow
   const pedestalGroup = new THREE.Group();
   stageRoot.add(pedestalGroup);
 
-  const pedestalCylGeo = trackGeo(new THREE.CylinderGeometry(1, 1.05, 0.09, 64));
+  const pedestalCylGeo = trackGeo(new THREE.CylinderGeometry(1, 1.04, 0.085, 64));
   const pedestalMesh = new THREE.Mesh(pedestalCylGeo, pedestalMat);
   pedestalGroup.add(pedestalMesh);
 
-  const collarGeo = trackGeo(new THREE.TorusGeometry(1.005, 0.008, 12, 96));
+  const collarGeo = trackGeo(new THREE.TorusGeometry(1.005, 0.009, 12, 96));
   collarGeo.rotateX(Math.PI / 2);
   const collarMesh = new THREE.Mesh(collarGeo, brushedChromeMat);
   collarMesh.position.y = 0.044;
   pedestalGroup.add(collarMesh);
+
+  const outerFloorRingGeo = trackGeo(new THREE.TorusGeometry(1.16, 0.0035, 8, 96));
+  outerFloorRingGeo.rotateX(Math.PI / 2);
+  const outerFloorRingMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      color: currentTheme === "dark" ? "#94A3B8" : "#64748B",
+      transparent: true,
+      opacity: currentTheme === "dark" ? 0.28 : 0.22,
+    })
+  );
+  const outerFloorRing = new THREE.Mesh(outerFloorRingGeo, outerFloorRingMat);
+  outerFloorRing.position.y = -0.036;
+  pedestalGroup.add(outerFloorRing);
 
   const shadowTex = trackTex(createContactShadowTexture());
   const shadowMat = trackMat(
     new THREE.MeshBasicMaterial({
       map: shadowTex,
       transparent: true,
-      opacity: currentTheme === "dark" ? 0.78 : 0.42,
+      opacity: currentTheme === "dark" ? 0.72 : 0.38,
       depthWrite: false,
     })
   );
   const shadowPlaneGeo = trackGeo(new THREE.PlaneGeometry(1.9, 1.9));
   shadowPlaneGeo.rotateX(-Math.PI / 2);
   const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowMat);
-  shadowPlane.position.y = 0.048;
+  shadowPlane.position.y = 0.046;
   pedestalGroup.add(shadowPlane);
 
-  // Floating Hardware Pivot (gets pointer drag + hover tilt + kinetic spin)
+  // Floating Hardware Pivot (gets pointer drag + hover tilt + gentle turntable breathing)
   const hardwarePivot = new THREE.Group();
   stageRoot.add(hardwarePivot);
 
-  // Build all 4 rig assemblies once (instant zero-jank rig switching!)
+  // Build all 5 rig assemblies once (instant zero-jank rig switching!)
   const soloLaptopRig = buildLaptopAssembly();
   soloLaptopRig.position.set(0, -0.51, 0.15);
 
-  const soloPhoneRig = buildPhoneAssembly();
+  const soloPhoneRig = buildPhoneAssembly(phoneScreenMat);
   soloPhoneRig.position.set(0, 0.12, 0);
+
+  // ── NEW FLAGSHIP `phone-trio` HERO RIG (3 Large Sculpted Natural-Titanium Smartphones!) ──
+  const phoneTrioRig = new THREE.Group();
+  const trioPhones: [THREE.Group, THREE.Group, THREE.Group] = [
+    buildPhoneAssembly(trioScreenMats[0], 0),
+    buildPhoneAssembly(trioScreenMats[1], 1),
+    buildPhoneAssembly(trioScreenMats[2], 2),
+  ];
+  for (const p of trioPhones) {
+    phoneTrioRig.add(p);
+  }
+
+  // Computes curved Apple-Keynote fan target transform for phone index `i` given active center index
+  const getTrioSlotTransform = (phoneIdx: number, activeIdx: number) => {
+    const rel = ((phoneIdx - activeIdx) % 3 + 3) % 3;
+    // rel === 0: Center Hero Phone (LARGE, dominant front-and-center)
+    // rel === 1: Right Flanking Phone (angled inward)
+    // rel === 2: Left Flanking Phone (angled inward)
+    if (rel === 0) {
+      return {
+        x: 0.0,
+        y: 0.05,
+        z: 0.62,
+        rotX: -0.03,
+        rotY: 0.0,
+        scale: 1.08,
+      };
+    }
+    if (rel === 1) {
+      return {
+        x: 1.42,
+        y: -0.04,
+        z: -0.22,
+        rotX: -0.02,
+        rotY: -THREE.MathUtils.degToRad(24),
+        scale: 0.88,
+      };
+    }
+    return {
+      x: -1.42,
+      y: -0.04,
+      z: -0.22,
+      rotX: -0.02,
+      rotY: THREE.MathUtils.degToRad(24),
+      scale: 0.88,
+    };
+  };
+
+  // Snap trio phones into initial curved hero fan
+  for (let i = 0; i < 3; i++) {
+    const tf = getTrioSlotTransform(i, currentActivePhoneIndex);
+    trioPhones[i].position.set(tf.x, tf.y, tf.z);
+    trioPhones[i].rotation.set(tf.rotX, tf.rotY, 0);
+    trioPhones[i].scale.setScalar(tf.scale);
+  }
 
   const dualRig = new THREE.Group();
   const dualLaptop = buildLaptopAssembly();
@@ -1164,7 +1348,7 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
   dualLaptop.position.set(-0.46, -0.56, -0.24);
   dualLaptop.rotation.y = 0.22;
 
-  const dualPhone = buildPhoneAssembly();
+  const dualPhone = buildPhoneAssembly(phoneScreenMat);
   dualPhone.scale.setScalar(0.78);
   dualPhone.position.set(1.16, 0.46, 0.62);
   dualPhone.rotation.set(-0.07, -0.32, -0.04);
@@ -1181,6 +1365,7 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
   const rigMap: Record<DeviceRigMode, THREE.Group> = {
     laptop: soloLaptopRig,
     phone: soloPhoneRig,
+    "phone-trio": phoneTrioRig,
     "dual-laptop-phone": dualRig,
     "audio-hardware": audioHandles.group,
   };
@@ -1190,7 +1375,6 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     hardwarePivot.add(rigMap[mode]);
   }
 
-  // Load initial screens & audio brand icon
   const loadBrandIcon = (iconSrc?: string) => {
     if (!iconSrc || audioHandles.brandSrc === iconSrc) return;
     audioHandles.brandSrc = iconSrc;
@@ -1204,13 +1388,33 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     img.src = iconSrc;
   };
 
-  // ── Orbit, Inertia, Hover & Kinetic Transition State ──
+  const loadPhoneTrioScreens = (
+    title: string,
+    trioImages?: DeviceScreenInput[],
+    fallbackPhone?: DeviceScreenInput
+  ) => {
+    for (let i = 0; i < 3; i++) {
+      const imgInput = trioImages?.[i] ?? trioImages?.[0] ?? fallbackPhone;
+      loadImageIntoSlot(trioSlots[i], imgInput, title, () => {
+        if (isReducedMotion) renderFrame(0, true);
+      });
+    }
+  };
+
+  // ── Orbit, Inertia, Turntable Breathing, Raycast Click & Transition State ──
+  const raycaster = new THREE.Raycaster();
+  const pointerNdcScratch = new THREE.Vector2();
+
   let isDragging = false;
+  let userHasDragged = false;
+  let pointerDownX = 0;
+  let pointerDownY = 0;
   let lastPointerX = 0;
   let lastPointerY = 0;
   let pointerHoverX = 0;
   let pointerHoverY = 0;
   let isHovering = false;
+  let idleBreathBlend = 1;
 
   const initialFraming = RIG_FRAMING[currentRigMode];
   let targetYaw = initialFraming.defaultYaw;
@@ -1225,10 +1429,31 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
   const camTargetCurrent = initialFraming.camTarget.clone();
   const camPosGoal = new THREE.Vector3();
 
+  const pickTrioPhoneIndex = (clientX: number, clientY: number): number | null => {
+    if (currentRigMode !== "phone-trio") return null;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    pointerNdcScratch.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -(((clientY - rect.top) / rect.height) * 2 - 1)
+    );
+    raycaster.setFromCamera(pointerNdcScratch, camera);
+    const hits = raycaster.intersectObjects(trioPhones, true);
+    for (const hit of hits) {
+      const idx = hit.object.userData?.trioPhoneIndex;
+      if (typeof idx === "number") {
+        return idx;
+      }
+    }
+    return null;
+  };
+
   // Pointer interactions on canvas
   const onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
     isDragging = true;
+    pointerDownX = e.clientX;
+    pointerDownY = e.clientY;
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
     velYaw = 0;
@@ -1249,11 +1474,25 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
       isHovering = true;
     }
 
-    if (!isDragging) return;
+    if (!isDragging) {
+      if (currentRigMode === "phone-trio") {
+        const hoveredIdx = pickTrioPhoneIndex(e.clientX, e.clientY);
+        canvas.style.cursor =
+          hoveredIdx !== null && hoveredIdx !== currentActivePhoneIndex ? "pointer" : "grab";
+      } else {
+        canvas.style.cursor = "grab";
+      }
+      return;
+    }
+
     const dx = e.clientX - lastPointerX;
     const dy = e.clientY - lastPointerY;
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
+
+    if (Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) > 4) {
+      userHasDragged = true;
+    }
 
     const deltaYaw = dx * 0.0085;
     const deltaPitch = dy * 0.0062;
@@ -1276,12 +1515,28 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     } catch {
       // Ignore
     }
+
+    // Raycast click-to-select flanking phone in `phone-trio` when user clicked without dragging
+    const travel = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
+    if (e.type === "pointerup" && travel < 6 && currentRigMode === "phone-trio") {
+      const hitIdx = pickTrioPhoneIndex(e.clientX, e.clientY);
+      if (hitIdx !== null && hitIdx !== currentActivePhoneIndex) {
+        currentActivePhoneIndex = hitIdx;
+        onSelectPhoneHandler?.(hitIdx);
+        if (isReducedMotion) {
+          renderFrame(0, true);
+        }
+      }
+    }
   };
 
   const onPointerLeave = () => {
     isHovering = false;
     pointerHoverX = 0;
     pointerHoverY = 0;
+    if (!isDragging) {
+      canvas.style.cursor = "grab";
+    }
   };
 
   const onDoubleClick = () => {
@@ -1290,6 +1545,7 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     targetPitch = f.defaultPitch;
     velYaw = 0;
     velPitch = 0;
+    userHasDragged = false;
     if (isReducedMotion) {
       renderFrame(0, true);
     }
@@ -1335,24 +1591,29 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
   const applyThemeMaterials = () => {
     const isDark = currentTheme === "dark";
     scene.environment = isDark ? envBundle.darkEnv : envBundle.lightEnv;
-    renderer.toneMappingExposure = isDark ? 1.12 : 1.04;
+    renderer.toneMappingExposure = isDark ? 1.22 : 1.06;
 
-    chassisTitaniumMat.color.set(isDark ? "#262932" : "#CBD0D9");
-    chassisTitaniumMat.envMapIntensity = isDark ? 1.55 : 1.22;
-    brushedChromeMat.color.set(isDark ? "#E2E8F0" : "#B8C0CC");
-    brushedChromeMat.envMapIntensity = isDark ? 1.75 : 1.32;
-    darkAnodizedMat.color.set(isDark ? "#20242E" : "#282C36");
-    rearSatinGlassMat.color.set(isDark ? "#141720" : "#252934");
-    pedestalMat.color.set(isDark ? "#0C0E13" : "#E4E7EE");
-    pedestalMat.envMapIntensity = isDark ? 1.3 : 0.95;
-    shadowMat.opacity = isDark ? 0.78 : 0.42;
+    chassisTitaniumMat.color.set(isDark ? "#C8D0DC" : "#C0C8D6");
+    chassisTitaniumMat.envMapIntensity = isDark ? 1.75 : 1.35;
+    brushedChromeMat.color.set(isDark ? "#F1F5F9" : "#D6DFEB");
+    brushedChromeMat.envMapIntensity = isDark ? 2.0 : 1.45;
+    gunmetalTitaniumMat.color.set(isDark ? "#768194" : "#566072");
+    gunmetalTitaniumMat.envMapIntensity = isDark ? 1.65 : 1.25;
+    rearSatinGlassMat.color.set(isDark ? "#545E70" : "#6E788A");
+    pedestalMat.color.set(isDark ? "#222836" : "#E5E9F0");
+    pedestalMat.envMapIntensity = isDark ? 1.5 : 1.05;
+    outerFloorRingMat.color.set(isDark ? "#94A3B8" : "#64748B");
+    outerFloorRingMat.opacity = isDark ? 0.28 : 0.22;
+    shadowMat.opacity = isDark ? 0.72 : 0.38;
+    stageGlowMat.opacity = isDark ? 0.72 : 0.0;
 
     keyboardDeckMat.map = isDark ? keyboardDarkTex : keyboardLightTex;
     keyboardDeckMat.needsUpdate = true;
 
-    keyLight.intensity = isDark ? 2.1 : 1.85;
-    rimLight.intensity = isDark ? 2.5 : 1.55;
-    frontFill.intensity = isDark ? 0.65 : 0.9;
+    keyLight.intensity = isDark ? 2.65 : 2.15;
+    rimLight.intensity = isDark ? 3.4 : 2.0;
+    frontFill.intensity = isDark ? 1.4 : 1.2;
+    hemiLight.intensity = isDark ? 0.88 : 0.95;
   };
 
   const updateAudioMeters = (t: number) => {
@@ -1382,16 +1643,15 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
       meterDummy.updateMatrix();
       audioHandles.meterInstanced.setMatrixAt(i, meterDummy.matrix);
 
-      // Studio monochrome silver-white LED palette (bright white active, crisp peak, dark inactive)
       if (active) {
         if (row >= 12) {
           meterColor.setRGB(1.0, 1.0, 1.0);
         } else {
-          const b = 0.72 + (row / rows) * 0.26;
-          meterColor.setRGB(b, b * 1.01, b * 1.03);
+          const b = 0.78 + (row / rows) * 0.22;
+          meterColor.setRGB(b, b * 1.01, Math.min(1, b * 1.04));
         }
       } else {
-        meterColor.setRGB(0.12, 0.13, 0.16);
+        meterColor.setRGB(0.16, 0.18, 0.22);
       }
       audioHandles.meterInstanced.setColorAt(i, meterColor);
     }
@@ -1400,7 +1660,6 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
       audioHandles.meterInstanced.instanceColor.needsUpdate = true;
     }
 
-    // Refresh OLED waveform at ~15Hz for fluid telemetry without canvas churn
     if (t - lastOledUpdate > 0.066 || lastOledUpdate < 0) {
       lastOledUpdate = t;
       paintAudioOled(audioHandles, t, currentTitle);
@@ -1431,21 +1690,50 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
       kineticSpinOffset = 0;
     }
 
-    const hoverYaw = !isDragging && isHovering && !isReducedMotion ? pointerHoverX * 0.14 : 0;
-    const hoverPitch = !isDragging && isHovering && !isReducedMotion ? -pointerHoverY * 0.08 : 0;
+    // Gentle idle turntable breathing (±8° sine drift when idle, immediately yields to drag)
+    const wantBreath = !isDragging && !userHasDragged && !isReducedMotion ? 1 : 0;
+    idleBreathBlend += (wantBreath - idleBreathBlend) * (snap ? 1 : Math.min(1, dt * 4.5));
+    const idleBreathYaw =
+      idleBreathBlend *
+      Math.sin(elapsedSeconds * 0.52) *
+      THREE.MathUtils.degToRad(currentRigMode === "phone-trio" ? 6.5 : 8.0);
+
+    const hoverYaw = !isDragging && isHovering && !isReducedMotion ? pointerHoverX * 0.1 : 0;
+    const hoverPitch = !isDragging && isHovering && !isReducedMotion ? -pointerHoverY * 0.06 : 0;
 
     const damp = snap ? 1 : Math.min(1, dt * 8.2);
-    currentYaw += (targetYaw + hoverYaw + kineticSpinOffset - currentYaw) * damp;
+    currentYaw += (targetYaw + idleBreathYaw + hoverYaw + kineticSpinOffset - currentYaw) * damp;
     currentPitch += (targetPitch + hoverPitch - currentPitch) * damp;
 
     // Gentle idle studio float on the hardware rig
-    const floatY = isReducedMotion ? 0 : Math.sin(elapsedSeconds * 1.15) * 0.045;
+    const floatY = isReducedMotion ? 0 : Math.sin(elapsedSeconds * 1.15) * 0.04;
     hardwarePivot.rotation.set(currentPitch, currentYaw, 0);
     hardwarePivot.position.y = floatY;
 
-    // Subtle secondary phone hover in dual-laptop-phone mode (keeps clean clearance above syncRing)
+    // Smooth 3D Carousel Spring Animation for `phone-trio`
+    if (currentRigMode === "phone-trio") {
+      const trioDamp = snap ? 1 : Math.min(1, dt * 7.8);
+      for (let i = 0; i < 3; i++) {
+        const phone = trioPhones[i];
+        const tf = getTrioSlotTransform(i, currentActivePhoneIndex);
+        const bob = isReducedMotion ? 0 : Math.sin(elapsedSeconds * 1.35 + i * 2.1) * 0.028;
+
+        phone.position.x += (tf.x - phone.position.x) * trioDamp;
+        phone.position.y += (tf.y + bob - phone.position.y) * trioDamp;
+        phone.position.z += (tf.z - phone.position.z) * trioDamp;
+
+        phone.rotation.x += (tf.rotX - phone.rotation.x) * trioDamp;
+        phone.rotation.y += (tf.rotY - phone.rotation.y) * trioDamp;
+
+        const nextScale = phone.scale.x + (tf.scale - phone.scale.x) * trioDamp;
+        phone.scale.setScalar(nextScale);
+      }
+    }
+
+    // Subtle secondary phone hover in dual-laptop-phone mode
     if (currentRigMode === "dual-laptop-phone") {
-      dualPhone.position.y = 0.46 + (isReducedMotion ? 0 : Math.sin(elapsedSeconds * 1.45 + 1.1) * 0.042);
+      dualPhone.position.y =
+        0.46 + (isReducedMotion ? 0 : Math.sin(elapsedSeconds * 1.45 + 1.1) * 0.042);
       syncRing.rotation.y = elapsedSeconds * 0.25;
     }
 
@@ -1460,7 +1748,7 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     camPosGoal.copy(framing.camPos);
     const aspect = camera.aspect;
     if (aspect < 1.52) {
-      const pullBack = (1.52 / Math.max(aspect, 0.56) - 1) * 1.72;
+      const pullBack = (1.52 / Math.max(aspect, 0.56) - 1) * framing.pullBackFactor;
       camPosGoal.z += pullBack;
     }
 
@@ -1468,6 +1756,10 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
     camTargetCurrent.lerp(framing.camTarget, damp);
     camera.position.copy(camPosCurrent);
     camera.lookAt(camTargetCurrent);
+
+    // Keep radial studio spotlight glow squarely behind hardware
+    stageGlowMesh.position.set(camTargetCurrent.x, camTargetCurrent.y + 0.14, -2.55);
+    stageGlowMesh.quaternion.copy(camera.quaternion);
 
     updateAudioMeters(elapsedSeconds);
 
@@ -1530,13 +1822,14 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
   };
   canvas.addEventListener("webglcontextlost", onWebGLContextLost, false);
 
-  // Hydrate initial screenshots & OLED
+  // Hydrate initial screenshots, phone trio & OLED
   loadImageIntoSlot(laptopSlot, options.laptopImage, currentTitle, () => {
     if (isReducedMotion) renderFrame(0, true);
   });
   loadImageIntoSlot(phoneSlot, options.phoneImage, currentTitle, () => {
     if (isReducedMotion) renderFrame(0, true);
   });
+  loadPhoneTrioScreens(currentTitle, options.phoneTrioImages, options.phoneImage);
   loadBrandIcon(options.brandIcon);
   paintAudioOled(audioHandles, 0, currentTitle);
 
@@ -1563,9 +1856,9 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
       targetPitch = f.defaultPitch;
       velYaw = 0;
       velPitch = 0;
-      // Kinetic 180°/360° hardware entrance turn on rig switch
+      userHasDragged = false;
       if (!isReducedMotion) {
-        kineticSpinOffset = Math.PI * 0.65;
+        kineticSpinOffset = nextMode === "phone-trio" ? Math.PI * 0.35 : Math.PI * 0.6;
       }
       if (nextMode === "audio-hardware") {
         paintAudioOled(audioHandles, elapsedSeconds, currentTitle);
@@ -1578,7 +1871,8 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
       projectTitle: string,
       laptopImage?: DeviceScreenInput,
       phoneImage?: DeviceScreenInput,
-      brandIcon?: string
+      brandIcon?: string,
+      phoneTrioImages?: DeviceScreenInput[]
     ) {
       const prevLaptop = laptopSlot.currentSrc;
       const prevPhone = phoneSlot.currentSrc;
@@ -1590,19 +1884,34 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
       loadImageIntoSlot(phoneSlot, phoneImage, projectTitle, () => {
         if (isReducedMotion) renderFrame(0, true);
       });
+      loadPhoneTrioScreens(projectTitle, phoneTrioImages, phoneImage);
       loadBrandIcon(brandIcon);
 
       if (currentRigMode === "audio-hardware") {
         paintAudioOled(audioHandles, elapsedSeconds, projectTitle);
       }
 
-      // Subtle kinetic 25° turn when switching project screenshots
-      const screenChanged =
-        (laptopImage?.src ?? null) !== prevLaptop ||
-        (phoneImage?.src ?? null) !== prevPhone;
-      if (screenChanged && !isReducedMotion) {
-        kineticSpinOffset += THREE.MathUtils.degToRad(24);
+      // Subtle kinetic 20° turn when switching laptop/single-phone screenshots (not on phone-trio carousel switch)
+      if (currentRigMode !== "phone-trio") {
+        const screenChanged =
+          (laptopImage?.src ?? null) !== prevLaptop || (phoneImage?.src ?? null) !== prevPhone;
+        if (screenChanged && !isReducedMotion) {
+          kineticSpinOffset += THREE.MathUtils.degToRad(20);
+        }
       }
+    },
+
+    setActivePhoneIndex(index: number) {
+      const normalized = ((index % 3) + 3) % 3;
+      if (currentActivePhoneIndex === normalized) return;
+      currentActivePhoneIndex = normalized;
+      if (isReducedMotion) {
+        renderFrame(0, true);
+      }
+    },
+
+    setOnSelectPhoneIndex(handler?: (index: number) => void) {
+      onSelectPhoneHandler = handler;
     },
 
     setVisible(visible: boolean) {
@@ -1629,6 +1938,7 @@ export function createDeviceRigScene(options: DeviceRigOptions): DeviceRigContro
       velYaw = 0;
       velPitch = 0;
       kineticSpinOffset = 0;
+      userHasDragged = false;
       if (isReducedMotion) renderFrame(0, true);
     },
 

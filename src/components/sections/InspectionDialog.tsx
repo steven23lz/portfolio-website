@@ -173,11 +173,21 @@ function ProjectModalBody({
         {activeImage && (
           <div className="overflow-hidden rounded-xl border border-line-subtle bg-surface">
             <div className="relative flex min-h-[260px] items-center justify-center bg-[#060608] p-3 sm:min-h-[420px] sm:p-5">
-              <img
-                src={activeImage.src}
-                alt={`${project.title} — ${activeImage.label}`}
-                className="max-h-[58vh] w-auto max-w-full rounded object-contain"
-              />
+              {activeImage.deviceTarget === "phone" ? (
+                <div className="relative overflow-hidden rounded-[26px] border-2 border-zinc-300/35 bg-[#050608] p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.8)]">
+                  <img
+                    src={activeImage.src}
+                    alt={`${project.title} — ${activeImage.label}`}
+                    className="max-h-[58vh] w-auto max-w-full rounded-[20px] object-contain"
+                  />
+                </div>
+              ) : (
+                <img
+                  src={activeImage.src}
+                  alt={`${project.title} — ${activeImage.label}`}
+                  className="max-h-[58vh] w-auto max-w-full rounded object-contain"
+                />
+              )}
 
               {images.length > 1 && (
                 <>

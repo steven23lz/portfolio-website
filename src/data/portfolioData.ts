@@ -132,14 +132,14 @@ export const BUSINESS_SOLUTIONS: BusinessSolutionItem[] = [
   },
   {
     num: "02",
-    title: "Custom Web & Mobile Products",
-    hardwareLabel: "React Native · Expo · Edge API",
+    title: "Mobile Apps & Edge AI Products",
+    hardwareLabel: "Expo · React Native · Edge AI",
     painSolved:
-      "Businesses needing customer-facing booking, QR ticket validation, or mobile companions without rigid off-the-shelf platform fees.",
+      "Teams and founders needing offline-capable Android mobile apps, barcode/AI vision workflows, or QR ticketing without rigid off-the-shelf platform fees.",
     whatGetsShipped:
-      "Responsive React and TypeScript web applications paired with Expo / React Native mobile apps backed by Express, Laravel, or Cloudflare Workers APIs.",
+      "Offline-first Expo / React Native mobile apps with local SQLite/Drizzle storage, Health Connect or camera QR flows, and serverless Cloudflare Workers or Laravel APIs.",
     proofLinks: [
-      { projectId: "pawik-platform", label: "Pawik Mobile + Edge AI" },
+      { projectId: "pawik-platform", label: "Pawik Android App" },
       { projectId: "cinebai-mobile", label: "CineBai QR Ticketing" },
     ],
   },
@@ -150,10 +150,10 @@ export const BUSINESS_SOLUTIONS: BusinessSolutionItem[] = [
     painSolved:
       "Specialized local-processing workflows, low-latency desktop audio pipelines, and serverless AI endpoints that require strict quota and admin controls.",
     whatGetsShipped:
-      "Self-contained .NET 8 / C# desktop utilities (WASAPI DSP, ONNX DirectML GPU inference) and Cloudflare Workers + D1 backends with multimodal AI routes and admin credit consoles.",
+      "Self-contained .NET 8 / C# desktop utilities (WASAPI DSP, ONNX DirectML GPU inference) and Cloudflare Workers + D1 edge AI backends with multimodal vision routes and admin credit consoles.",
     proofLinks: [
       { projectId: "micmusicmixer", label: "MicMusicMixer Studio" },
-      { projectId: "pawik-platform", label: "Pawik Workers Admin SPA" },
+      { projectId: "pawik-platform", label: "Pawik Edge AI Backend" },
     ],
   },
   {
@@ -176,30 +176,30 @@ const PAWIK_PHONE_SCREENS: DeviceScreenInput[] = [
     src: "/assets/pawik-mobile-1.png",
     label: "Today & Coach Pawik",
     caption:
-      "OLED dark-mode daily hub featuring greeting, Reef Swimmer 3/22 rank pill, Coach Pawik mascot guidance, 3-Min Morning Launch, and emerald readiness ring.",
+      "OLED dark-mode Android daily hub featuring Reef Swimmer 3/22 rank progression, Coach Pawik mascot coaching, 3-Min Morning Launch, and emerald readiness ring.",
     deviceTarget: "phone",
   },
   {
     src: "/assets/pawik-mobile-2.png",
     label: "Strength Workout",
     caption:
-      "Strength and Run & Walk hub showing the 12-week Steady Shell Strength Program, weekly/session/PR counters, and Home Bodyweight Foundation routine.",
+      "12-week Steady Shell Strength Program & Run/Walk hub with weekly/session/PR counters, Home Bodyweight Foundation routine, and custom 3D Blender exercise demonstrations.",
     deviceTarget: "phone",
   },
   {
     src: "/assets/pawik-mobile-3.png",
-    label: "Food & AI Nutrition Log",
+    label: "Food & AI Nutrition",
     caption:
-      "Barcode scan, Photo AI, and Meal Ideas tiles paired with Daily Log, My Fridge, Grocery tabs, color-coded macro intake, and +250 ml water tracking.",
+      "Barcode scan, Gemini Photo AI meal vision, and Meal Ideas paired with an offline Filipino + USDA SQLite/Drizzle food log, color-coded macros, and +250 ml water tracking.",
     deviceTarget: "phone",
   },
 ];
 
 const PAWIK_ADMIN_SCREEN: DeviceScreenInput = {
   src: "/assets/pawik-admin.png",
-  label: "Admin Credits Manager SPA",
+  label: "Cloud Admin Credits SPA",
   caption:
-    "Cloudflare Workers + D1 /admin console managing Unlimited tiers, pre-granted accounts, and daily Coach Pawik AI quotas (sample demo records).",
+    "Serverless Cloudflare Workers + D1 /admin console powering the Pawik Android app's Unlimited tiers, pre-granted accounts, and daily Coach Pawik AI quotas (sample demo records).",
   deviceTarget: "laptop",
 };
 
@@ -300,47 +300,48 @@ export const PROJECTS_DATA: ProjectItem[] = [
     id: "pawik-platform",
     num: "02",
     vtName: "project-pawik-platform",
-    title: "Pawik — Fitness, Nutrition & Edge AI Platform",
-    shortTitle: "Pawik Platform",
-    domain: "Consumer SaaS & Edge AI",
+    title: "Pawik — Android Fitness, Nutrition & AI Coaching App",
+    shortTitle: "Pawik Android",
+    domain: "Mobile App & Edge AI",
     year: "2026",
     category: "products",
-    rigMode: "dual-laptop-phone",
-    rigBadgeLabel: "3D Dual Rig · Mobile + Admin",
+    rigMode: "phone-trio",
+    rigBadgeLabel: "3D Android App Trio",
     outcomeLine:
-      "Offline-first Android fitness & nutrition app paired with a $0-tier Cloudflare Workers AI + Admin SPA.",
+      "Offline-first Expo / React Native Android fitness & AI nutrition app with 3D Blender exercise demos, backed by Cloudflare Workers + D1.",
     brandIcon: "/assets/pawik-icon.png",
     tags: [
       "Expo 58",
       "React Native",
+      "Android",
       "SQLite / Drizzle ORM",
       "Health Connect",
-      "Cloudflare Workers",
-      "D1 SQLite",
+      "3D Blender Demos",
+      "Cloudflare Workers + D1",
     ],
     summary:
-      "Offline-first mobile nutrition and fitness companion backed by a zero-cost Cloudflare Workers + D1 edge AI service featuring Gemini multimodal food vision, Coach Pawik AI chat, and a built-in /admin Credits Manager SPA.",
+      "Flagship offline-first Android fitness, strength training, and AI nutrition companion built with Expo and React Native—featuring the Today & Coach Pawik OLED hub, 12-week strength programming with custom 3D Blender exercise demonstrations, barcode & Gemini Photo AI meal logging, local Filipino + USDA SQLite/Drizzle food data, and Android Health Connect sync, all powered by a serverless Cloudflare Workers + D1 Edge AI backend.",
     problem:
-      "Fitness apps often lock basic logging behind unreliable internet connections or expensive server bills while lacking local Filipino nutrition data and strict quota controls over AI API usage.",
+      "Everyday lifters and busy users struggle with bloated fitness apps that break without reliable cellular data, gate basic workout and macro logging behind steep subscriptions, and lack local Filipino nutrition records or clear exercise form guidance.",
     solution:
-      "Engineered a local-first SQLite / Drizzle ORM mobile database (Filipino + USDA foods, barcode scanning, Health Connect sync) paired with a Cloudflare Workers + D1 backend offering RS256 Google OIDC auth, Gemini /food-vision and /coach-chat endpoints, safety guardrails, and an admin quota console.",
+      "Built an OLED dark-mode Expo / React Native Android app centered on three cohesive tabs: Today & Coach Pawik (readiness ring, rank progression, mascot tips), 12-Week Strength Workout (PR tracking, routines, custom 3D Blender exercise demonstrations), and Food & AI Nutrition (barcode scanning, Gemini Photo AI meal vision, offline Filipino + USDA SQLite/Drizzle database, Android Health Connect sync)—powered behind the scenes by a $0-tier Cloudflare Workers + D1 Edge AI & Admin Credits backend.",
     capabilities: [
-      "Offline-first SQLite + Drizzle ORM nutrition & workout tracking",
-      "Health Connect activity sync & barcode scanner",
-      "Cloudflare Workers + D1 serverless edge API ($0 free-tier design)",
-      "Gemini multimodal /food-vision meal scanning & /coach-chat",
-      "Zero-dependency Web Crypto RS256 Google OIDC JWT verification",
-      "Built-in /admin Credits Manager SPA for daily quotas & unlimited tiers",
+      "Today & Coach Pawik OLED hub with readiness ring, 3-Min Morning Launch & mascot guidance",
+      "12-week Steady Shell Strength Workout tracker with PRs & custom 3D Blender exercise demos",
+      "Food & AI Nutrition Log with barcode scanning, Gemini Photo AI meal vision & +250 ml water log",
+      "Offline-first Filipino + USDA SQLite / Drizzle ORM food database & Android Health Connect sync",
+      "Serverless Cloudflare Workers + D1 Edge AI backend with RS256 Google OIDC JWT & safety gates",
+      "Cloud Admin Credits Manager SPA controlling daily AI quotas & unlimited tiers for mobile users",
     ],
     architectureNote:
-      "Combines Expo 58 / React Native 0.88 on device with an edge-deployed Cloudflare Worker and D1 SQLite database enforcing per-user daily AI credits and crisis safety gates.",
-    role: "Full-stack mobile engineering, local SQLite/Drizzle schema, Cloudflare Workers + D1 backend, and Admin SPA.",
-    callouts: ["3 Live Android Captures", "Cloudflare Workers + D1 Admin SPA"],
+      "Engineered mobile-first in Expo 58 / React Native 0.88 for Android with on-device SQLite + Drizzle ORM persistence, Health Connect integration, and custom 3D Blender exercise assets—connected to a serverless Cloudflare Workers + D1 Edge AI & Admin Credits backend.",
+    role: "Android mobile engineering (Expo / React Native), local SQLite/Drizzle schema, custom 3D Blender exercise demonstrations, and Cloudflare Workers + D1 Edge AI backend.",
+    callouts: ["3 Real Android App Captures", "3D Blender Demos · Offline SQLite · Edge AI"],
     architectureSummary: [
-      { label: "Mobile Core", value: "Expo 58 · SQLite + Drizzle ORM · Health Connect" },
-      { label: "Edge Backend", value: "Cloudflare Workers · D1 SQLite · Web Crypto JWT" },
-      { label: "AI Endpoints", value: "Gemini /food-vision & /coach-chat with quota guard" },
-      { label: "Admin Console", value: "Built-in /admin Credits Manager SPA" },
+      { label: "Android App", value: "Expo 58 · React Native · OLED Hub · Coach Pawik" },
+      { label: "Workouts & Demos", value: "12-Week Strength · PRs · 3D Blender Exercise Demos" },
+      { label: "Nutrition & Sync", value: "SQLite + Drizzle (PH + USDA) · Barcode · Photo AI · Health Connect" },
+      { label: "Cloud Edge Backend", value: "Cloudflare Workers + D1 · Gemini AI · /admin Credits SPA" },
     ],
     laptopImage: PAWIK_ADMIN_SCREEN,
     phoneImages: PAWIK_PHONE_SCREENS,
@@ -679,7 +680,7 @@ export const EXPERIENCE_TIMELINE: ExperienceRow[] = [
     role: "Independent Systems & Product Engineer",
     org: "Enlogada Clinic · Pawik · MicMusicMixer · Mr. Impostor",
     detail:
-      "Architected full clinic operations software (130 routes, 30 PostgreSQL tables, 412 automated tests), an edge-AI fitness platform on Cloudflare Workers + D1, a .NET 8 GPU audio studio, and an offline-first PWA.",
+      "Architected full clinic operations software (130 routes, 30 PostgreSQL tables, 412 automated tests), the Pawik Android fitness & AI coaching app backed by Cloudflare Workers + D1, a .NET 8 GPU audio studio, and an offline-first PWA.",
   },
   {
     year: "2025",

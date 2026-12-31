@@ -23,7 +23,7 @@ export interface ChromeWorldController {
   dispose: () => void;
 }
 
-interface PrismSeed {
+interface ShardSeed {
   basePos: THREE.Vector3;
   baseRot: THREE.Euler;
   scale: THREE.Vector3;
@@ -35,12 +35,18 @@ interface PrismSeed {
 
 const DARK_BG = new THREE.Color("#060608");
 const LIGHT_BG = new THREE.Color("#FAFAFA");
-const DARK_CHROME_TINT = new THREE.Color("#F4F6FA");
-const LIGHT_CHROME_TINT = new THREE.Color("#B8C0CC");
-const DARK_OBSIDIAN_TINT = new THREE.Color("#14171F");
-const LIGHT_OBSIDIAN_TINT = new THREE.Color("#363B47");
-const DARK_GLASS_TINT = new THREE.Color("#181C26");
-const LIGHT_GLASS_TINT = new THREE.Color("#D8DDE6");
+const DARK_MERCURY_COLOR = new THREE.Color("#E6EDF6");
+const LIGHT_MERCURY_COLOR = new THREE.Color("#C2CCD9");
+const DARK_TITANIUM_COLOR = new THREE.Color("#D8E0EB");
+const LIGHT_TITANIUM_COLOR = new THREE.Color("#7E899B");
+const DARK_RIM_SILVER = new THREE.Color("#F8FAFC");
+const DARK_RIM_ICE = new THREE.Color("#BAE6FD");
+const LIGHT_RIM_SILVER = new THREE.Color("#FFFFFF");
+const LIGHT_RIM_ICE = new THREE.Color("#94A3B8");
+const DARK_LENS_COLOR = new THREE.Color("#EBF4FF");
+const LIGHT_LENS_COLOR = new THREE.Color("#CBD5E1");
+const DARK_GRID_COLOR = new THREE.Color("#CBD5E1");
+const LIGHT_GRID_COLOR = new THREE.Color("#475569");
 
 /**
  * Deterministic PRNG so floating architectural prism layout is identical
@@ -61,6 +67,117 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/**
+ * Generates a soft monochrome radial volumetric studio spotlight halo texture
+ * (pure cool silver/white atmospheric falloff, zero neon purple/pink).
+ */
+function createStudioHaloTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    const cx = size / 2;
+    const cy = size / 2;
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.5);
+    grad.addColorStop(0.0, "rgba(244, 249, 255, 0.56)");
+    grad.addColorStop(0.22, "rgba(206, 224, 245, 0.28)");
+    grad.addColorStop(0.5, "rgba(148, 168, 194, 0.095)");
+    grad.addColorStop(0.78, "rgba(100, 118, 145, 0.024)");
+    grad.addColorStop(1.0, "rgba(6, 6, 8, 0.0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Builds a subtle receding 3D architectural studio floor grid with custom GLSL
+ * anti-aliased grid lines + radial coordinate rings fading cleanly to zero.
+ */
+function createPerspectiveFloorGrid(theme: ThemeMode): {
+  mesh: THREE.Mesh;
+  geo: THREE.PlaneGeometry;
+  mat: THREE.ShaderMaterial;
+  uniforms: {
+    uColor: { value: THREE.Color };
+    uOpacity: { value: number };
+    uTime: { value: number };
+  };
+} {
+  const geo = new THREE.PlaneGeometry(30, 30, 1, 1);
+  geo.rotateX(-Math.PI / 2);
+
+  const uniforms = {
+    uColor: { value: (theme === "dark" ? DARK_GRID_COLOR : LIGHT_GRID_COLOR).clone() },
+    uOpacity: { value: theme === "dark" ? 0.26 : 0.16 },
+    uTime: { value: 0 },
+  };
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec3 vWorldPos;
+      varying vec2 vPlanePos;
+      void main() {
+        vPlanePos = position.xz;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      uniform float uTime;
+      varying vec3 vWorldPos;
+      varying vec2 vPlanePos;
+
+      float gridLine(vec2 coord, float stepSize, float thickness) {
+        vec2 p = coord / stepSize;
+        vec2 grid = abs(fract(p - 0.5) - 0.5) / max(fwidth(p), vec2(0.0005));
+        float line = min(grid.x, grid.y);
+        return 1.0 - smoothstep(thickness * 0.5, thickness * 1.45, line);
+      }
+
+      void main() {
+        float dist = length(vPlanePos);
+        float radialFade = 1.0 - smoothstep(2.4, 13.8, dist);
+        if (radialFade <= 0.001) discard;
+
+        float minor = gridLine(vPlanePos, 0.75, 0.85) * 0.36;
+        float major = gridLine(vPlanePos, 3.0, 1.15) * 0.72;
+
+        // Concentric studio calibration arcs around the sculpture axis
+        float ringCoord = dist / 2.2;
+        float ringDist = abs(fract(ringCoord - 0.5) - 0.5) / max(fwidth(ringCoord), 0.001);
+        float rings = (1.0 - smoothstep(0.6, 1.6, ringDist)) * 0.42 * (1.0 - smoothstep(4.5, 9.5, dist));
+
+        // Subtle central studio floor plinth glow directly under the sculpture
+        float centerSheen = exp(-dist * dist * 0.14) * 0.22;
+
+        float alpha = (max(max(minor, major), rings) + centerSheen) * radialFade * uOpacity;
+        if (alpha <= 0.002) discard;
+
+        gl_FragColor = vec4(uColor, clamp(alpha, 0.0, 0.65));
+      }
+    `,
+  });
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(0, -2.62, 0);
+  return { mesh, geo, mat, uniforms };
+}
+
 export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldController {
   const { container, onContextLost } = options;
 
@@ -72,8 +189,17 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
   let isDocumentVisible = typeof document !== "undefined" ? !document.hidden : true;
   let isDisposed = false;
 
+  // Tactile pointer parallax + cursor velocity physics
   const targetPointer = new THREE.Vector2(0, 0);
   const smoothedPointer = new THREE.Vector2(0, 0);
+  let hasLastPointer = false;
+  let lastPointerNdcX = 0;
+  let lastPointerNdcY = 0;
+  let spinImpulseX = 0;
+  let spinImpulseY = 0;
+  let spinAngleX = 0;
+  let spinAngleY = 0;
+  let rippleEnergy = 0;
 
   // ── WebGL Renderer ──
   const renderer = new THREE.WebGLRenderer({
@@ -86,7 +212,7 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
   renderer.setPixelRatio(getOptimalDpr());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = currentTheme === "dark" ? 1.18 : 1.04;
+  renderer.toneMappingExposure = currentTheme === "dark" ? 1.24 : 1.06;
 
   const canvas = renderer.domElement;
   canvas.style.display = "block";
@@ -95,12 +221,12 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
   canvas.setAttribute("aria-hidden", "true");
   container.appendChild(canvas);
 
-  // ── Scene, Background, Fog & Studio Lightbox PMREM ──
+  // ── Scene, Background, Fog & Luminous Studio Cyclorama PMREM ──
   const scene = new THREE.Scene();
   const bgColor = (currentTheme === "dark" ? DARK_BG : LIGHT_BG).clone();
   scene.background = bgColor;
 
-  const fog = new THREE.FogExp2(bgColor.getHex(), currentTheme === "dark" ? 0.052 : 0.042);
+  const fog = new THREE.FogExp2(bgColor.getHex(), currentTheme === "dark" ? 0.036 : 0.034);
   scene.fog = fog;
 
   const envBundle = createStudioEnvironments(renderer);
@@ -109,23 +235,20 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
   // ── Camera ──
   const initialW = Math.max(container.clientWidth || window.innerWidth, 1);
   const initialH = Math.max(container.clientHeight || window.innerHeight, 1);
-  const camera = new THREE.PerspectiveCamera(40, initialW / initialH, 0.1, 60);
+  const camera = new THREE.PerspectiveCamera(40, initialW / initialH, 0.1, 70);
   renderer.setSize(initialW, initialH, false);
 
   // ── Scroll-Choreographed 3D CatmullRom Splines ──
-  // 0.00–0.22 Hero: Dramatic right-framed close-up beside bold typography
-  // 0.22–0.48 Solutions: Wide architectural orbital flyover of chrome rings & prisms
-  // 0.48–0.78 Work/Devices: Calm pulled-back ambient framing so 3D Devices shine
-  // 0.78–1.00 Credentials/Contact: Monumental low rear-rim silhouette
+  // Preserves verified right-5-column Hero framing from #46 (zero overlap with left Hero text)
   const cameraPosCurve = new THREE.CatmullRomCurve3(
     [
-      new THREE.Vector3(-2.55, 0.22, 7.85), // 0.00 Hero start — entire sculpture + gyro rings framed cleanly in right 5 cols
+      new THREE.Vector3(-2.55, 0.22, 7.85), // 0.00 Hero start — entire Liquid-Mercury core + gyro rings framed cleanly in right 5 cols
       new THREE.Vector3(-1.85, 0.62, 6.95), // 0.18 Hero exit
       new THREE.Vector3(2.95, 2.85, 5.65), // 0.36 Solutions high orbital flyover
       new THREE.Vector3(2.15, 1.38, 8.05), // 0.52 Transition into Work
       new THREE.Vector3(0.55, 0.45, 9.75), // 0.68 Work / 3D Devices calm depth pullback
-      new THREE.Vector3(-1.95, -0.35, 7.35), // 0.85 Credentials glide
-      new THREE.Vector3(-2.55, -0.68, 6.35), // 1.00 Contact rear-rim silhouette
+      new THREE.Vector3(-1.95, -0.35, 9.45), // 0.85 Credentials calm deep ambient glide
+      new THREE.Vector3(-2.55, -0.68, 8.95), // 1.00 Contact calm rear-rim silhouette
     ],
     false,
     "centripetal",
@@ -136,7 +259,7 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
     [
       new THREE.Vector3(-2.22, 0.02, 0.0), // Keeps left 7 cols unobstructed for Hero headline & copy
       new THREE.Vector3(-1.35, 0.06, 0.0),
-      new THREE.Vector3(0.24, -0.15, 0.0), // Sweeping architectural look-down
+      new THREE.Vector3(0.24, -0.15, 0.0),
       new THREE.Vector3(0.12, -0.05, 0.0),
       new THREE.Vector3(0.0, 0.0, 0.0),
       new THREE.Vector3(0.32, 0.06, 0.0),
@@ -147,50 +270,91 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
     0.5
   );
 
-  // ── Sculptural Lighting (High-Contrast Studio Key + Rim) ──
-  const keyLight = new THREE.DirectionalLight("#FFFFFF", currentTheme === "dark" ? 2.4 : 1.9);
-  keyLight.position.set(5.5, 6.5, 6.0);
+  // ── High-Contrast Architectural Studio Lighting ──
+  const keyLight = new THREE.DirectionalLight("#FFFFFF", currentTheme === "dark" ? 2.8 : 2.1);
+  keyLight.position.set(5.5, 6.8, 6.2);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight("#DCE8FF", currentTheme === "dark" ? 3.1 : 1.65);
-  rimLight.position.set(-6.5, 2.2, -5.0);
+  const rimLight = new THREE.DirectionalLight("#DCEEFF", currentTheme === "dark" ? 3.8 : 1.9);
+  rimLight.position.set(-6.5, 3.0, -5.0);
   scene.add(rimLight);
 
-  const underFill = new THREE.DirectionalLight("#94A3B8", currentTheme === "dark" ? 0.75 : 0.85);
-  underFill.position.set(0.0, -5.0, 3.0);
-  scene.add(underFill);
+  const sideFill = new THREE.DirectionalLight("#E2E8F0", currentTheme === "dark" ? 1.55 : 1.15);
+  sideFill.position.set(-4.5, -1.5, 5.5);
+  scene.add(sideFill);
+
+  const hemiLight = new THREE.HemisphereLight(
+    "#EEF4FF",
+    "#334155",
+    currentTheme === "dark" ? 0.72 : 0.85
+  );
+  scene.add(hemiLight);
 
   // Track owned disposables cleanly
   const disposablesGeo: THREE.BufferGeometry[] = [];
   const disposablesMat: THREE.Material[] = [];
+  const disposablesTex: THREE.Texture[] = [];
 
   // ── Master Sculpture Group ──
   const sculptureRoot = new THREE.Group();
   scene.add(sculptureRoot);
 
-  // 1. Liquid-Chrome Sculpted Organic Torus-Knot Core (with real-time GPU sinusoidal fluid morphing)
-  const liquidUniforms = {
+  // ── 0. Volumetric-Style Studio Spotlight Halo Behind Sculpture (Silver/Cool-White) ──
+  const haloTex = createStudioHaloTexture();
+  disposablesTex.push(haloTex);
+  const haloGeo = new THREE.PlaneGeometry(7.6, 7.6);
+  disposablesGeo.push(haloGeo);
+  const haloMat = new THREE.MeshBasicMaterial({
+    map: haloTex,
+    transparent: true,
+    opacity: currentTheme === "dark" ? 0.78 : 0.0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  disposablesMat.push(haloMat);
+  const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+  haloMesh.position.set(0, 0.05, -2.4);
+  scene.add(haloMesh);
+
+  // ── 1. Bespoke Organic Liquid-Mercury Polyhedron / Geodesic Fluid Core (NO TorusKnot!) ──
+  const mercuryUniforms = {
     uTime: { value: 0 },
-    uMorphAmp: { value: 0.058 },
+    uMorphAmp: { value: 0.165 },
     uScroll: { value: targetScroll },
+    uRippleEnergy: { value: 0 },
+    uFresnelStrength: { value: currentTheme === "dark" ? 0.82 : 0.24 },
+    uRimSilverColor: {
+      value: (currentTheme === "dark" ? DARK_RIM_SILVER : LIGHT_RIM_SILVER).clone(),
+    },
+    uRimIceColor: {
+      value: (currentTheme === "dark" ? DARK_RIM_ICE : LIGHT_RIM_ICE).clone(),
+    },
   };
 
-  const liquidCoreGeo = new THREE.TorusKnotGeometry(1.32, 0.35, 220, 36, 2, 3);
-  disposablesGeo.push(liquidCoreGeo);
+  const mercuryCoreGeo = new THREE.IcosahedronGeometry(1.18, 28);
+  disposablesGeo.push(mercuryCoreGeo);
 
-  const liquidChromeMat = new THREE.MeshPhysicalMaterial({
-    color: (currentTheme === "dark" ? DARK_CHROME_TINT : LIGHT_CHROME_TINT).clone(),
-    metalness: 1.0,
-    roughness: 0.052,
+  const liquidMercuryMat = new THREE.MeshPhysicalMaterial({
+    color: (currentTheme === "dark" ? DARK_MERCURY_COLOR : LIGHT_MERCURY_COLOR).clone(),
+    metalness: 0.96,
+    roughness: 0.06,
+    iridescence: 0.85,
+    iridescenceIOR: 1.38,
+    iridescenceThicknessRange: [140, 420],
     clearcoat: 1.0,
     clearcoatRoughness: 0.028,
-    envMapIntensity: currentTheme === "dark" ? 1.85 : 1.38,
+    envMapIntensity: currentTheme === "dark" ? 1.92 : 1.48,
   });
 
-  liquidChromeMat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = liquidUniforms.uTime;
-    shader.uniforms.uMorphAmp = liquidUniforms.uMorphAmp;
-    shader.uniforms.uScroll = liquidUniforms.uScroll;
+  liquidMercuryMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = mercuryUniforms.uTime;
+    shader.uniforms.uMorphAmp = mercuryUniforms.uMorphAmp;
+    shader.uniforms.uScroll = mercuryUniforms.uScroll;
+    shader.uniforms.uRippleEnergy = mercuryUniforms.uRippleEnergy;
+    shader.uniforms.uFresnelStrength = mercuryUniforms.uFresnelStrength;
+    shader.uniforms.uRimSilverColor = mercuryUniforms.uRimSilverColor;
+    shader.uniforms.uRimIceColor = mercuryUniforms.uRimIceColor;
 
     shader.vertexShader = shader.vertexShader.replace(
       "#include <common>",
@@ -198,11 +362,27 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
       uniform float uTime;
       uniform float uMorphAmp;
       uniform float uScroll;
+      uniform float uRippleEnergy;
+      varying float vMercuryCrest;
 
-      float chromeWave(vec3 p, float t) {
-        float w1 = sin(p.x * 2.5 + t * 1.15) * cos(p.y * 2.3 - t * 0.9);
-        float w2 = sin(p.z * 3.2 + t * 1.45 + uScroll * 3.14159) * 0.45;
-        return (w1 + w2) * uMorphAmp;
+      // Smooth multi-harmonic sculptural liquid-mercury displacement field
+      float mercuryField(vec3 p, float t) {
+        vec3 n = normalize(p);
+        float phase = uScroll * 4.2;
+
+        // Primary architectural tri-lobe fluid harmonic
+        float h1 = sin(n.x * 3.1 + t * 0.72 + phase) * cos(n.y * 2.9 - t * 0.58) * cos(n.z * 2.6 + t * 0.44);
+
+        // Secondary diagonal liquid-metal ribbon swell
+        float h2 = sin((n.x * 2.4 - n.y * 2.7 + n.z * 2.2) * 1.45 - t * 0.95) * 0.48;
+
+        // Tertiary sculptural crease wave + subtle cursor-velocity ripple
+        float h3 = cos(n.y * 5.2 + n.z * 4.4 + t * 1.25) * (0.22 + uRippleEnergy * 0.24);
+
+        // Soft equatorial facet tension so silhouette looks bespoke & sculpted
+        float h4 = sin(n.x * 4.6 - n.z * 4.1 - t * 0.85) * 0.16;
+
+        return (h1 * 0.62 + h2 * 0.42 + h3 + h4) * uMorphAmp;
       }`
     );
 
@@ -210,130 +390,155 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
       "#include <beginnormal_vertex>",
       `#include <beginnormal_vertex>
       {
-        float eps = 0.02;
-        float c0 = chromeWave(position, uTime);
-        float cx = chromeWave(position + vec3(eps, 0.0, 0.0), uTime);
-        float cy = chromeWave(position + vec3(0.0, eps, 0.0), uTime);
-        float cz = chromeWave(position + vec3(0.0, 0.0, eps), uTime);
-        vec3 grad = vec3(cx - c0, cy - c0, cz - c0) / eps;
-        objectNormal = normalize(objectNormal - grad * 0.55);
+        float eps = 0.024;
+        float d0 = mercuryField(position, uTime);
+        float dx = mercuryField(position + vec3(eps, 0.0, 0.0), uTime);
+        float dy = mercuryField(position + vec3(0.0, eps, 0.0), uTime);
+        float dz = mercuryField(position + vec3(0.0, 0.0, eps), uTime);
+        vec3 grad = vec3(dx - d0, dy - d0, dz - d0) / eps;
+        vec3 nDir = normalize(position);
+        // Project gradient onto tangent plane for crisp, artifact-free physical reflections
+        vec3 tangentGrad = grad - nDir * dot(grad, nDir);
+        objectNormal = normalize(objectNormal - tangentGrad * 0.82);
+        vMercuryCrest = clamp(d0 / max(uMorphAmp, 0.001) * 0.5 + 0.5, 0.0, 1.0);
       }`
     );
 
     shader.vertexShader = shader.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
-      transformed += normalize(normal) * chromeWave(position, uTime);`
+      transformed += normalize(position) * mercuryField(position, uTime);`
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <common>",
+      `#include <common>
+      uniform float uFresnelStrength;
+      uniform vec3 uRimSilverColor;
+      uniform vec3 uRimIceColor;
+      varying float vMercuryCrest;`
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `{
+        float ndotv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+        float fresnelRim = pow(1.0 - ndotv, 2.35);
+        vec3 rimColor = mix(uRimIceColor, uRimSilverColor, smoothstep(0.28, 0.88, fresnelRim));
+        outgoingLight += rimColor * fresnelRim * uFresnelStrength * (0.78 + vMercuryCrest * 0.48);
+      }
+      #include <opaque_fragment>`
     );
   };
-  liquidChromeMat.customProgramCacheKey = () => "obsidian-liquid-chrome-v1";
-  disposablesMat.push(liquidChromeMat);
+  liquidMercuryMat.customProgramCacheKey = () => "v2-liquid-mercury-geodesic-core";
+  disposablesMat.push(liquidMercuryMat);
 
-  const liquidCoreMesh = new THREE.Mesh(liquidCoreGeo, liquidChromeMat);
-  sculptureRoot.add(liquidCoreMesh);
+  const mercuryCoreMesh = new THREE.Mesh(mercuryCoreGeo, liquidMercuryMat);
+  sculptureRoot.add(mercuryCoreMesh);
 
-  // 2. Inner Obsidian Titanium Heart
-  const innerCoreGeo = new THREE.IcosahedronGeometry(0.54, 3);
-  disposablesGeo.push(innerCoreGeo);
-
-  const obsidianTitaniumMat = new THREE.MeshPhysicalMaterial({
-    color: (currentTheme === "dark" ? DARK_OBSIDIAN_TINT : LIGHT_OBSIDIAN_TINT).clone(),
-    metalness: 0.96,
-    roughness: 0.14,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.1,
-    envMapIntensity: currentTheme === "dark" ? 1.45 : 1.15,
-  });
-  disposablesMat.push(obsidianTitaniumMat);
-
-  const innerCoreMesh = new THREE.Mesh(innerCoreGeo, obsidianTitaniumMat);
-  sculptureRoot.add(innerCoreMesh);
-
-  // 3. Precision-Machined Gyroscopic Orbital Rings
+  // ── 2. Architectural Precision Cage: 3 Bright Brushed-Titanium Gyroscopic Rings + Ticks ──
   const ringsRoot = new THREE.Group();
   sculptureRoot.add(ringsRoot);
 
-  const brushedChromeMat = new THREE.MeshPhysicalMaterial({
-    color: (currentTheme === "dark" ? new THREE.Color("#E2E8F0") : new THREE.Color("#8B93A3")).clone(),
-    metalness: 1.0,
-    roughness: 0.11,
-    clearcoat: 0.75,
+  const brushedTitaniumMat = new THREE.MeshPhysicalMaterial({
+    color: (currentTheme === "dark" ? DARK_TITANIUM_COLOR : LIGHT_TITANIUM_COLOR).clone(),
+    metalness: 0.94,
+    roughness: 0.14,
+    clearcoat: 0.85,
     clearcoatRoughness: 0.08,
-    envMapIntensity: currentTheme === "dark" ? 1.65 : 1.25,
+    envMapIntensity: currentTheme === "dark" ? 1.85 : 1.35,
   });
-  disposablesMat.push(brushedChromeMat);
+  disposablesMat.push(brushedTitaniumMat);
 
-  const smokedGlassMat = new THREE.MeshPhysicalMaterial({
-    color: (currentTheme === "dark" ? DARK_GLASS_TINT : LIGHT_GLASS_TINT).clone(),
-    metalness: 0.24,
+  const mirrorSilverMat = new THREE.MeshPhysicalMaterial({
+    color: (currentTheme === "dark" ? new THREE.Color("#F1F5F9") : new THREE.Color("#9AA5B8")).clone(),
+    metalness: 0.98,
     roughness: 0.07,
-    transparent: true,
-    opacity: currentTheme === "dark" ? 0.44 : 0.32,
     clearcoat: 1.0,
     clearcoatRoughness: 0.04,
-    envMapIntensity: currentTheme === "dark" ? 1.7 : 1.2,
-    depthWrite: false,
+    envMapIntensity: currentTheme === "dark" ? 2.0 : 1.4,
   });
-  disposablesMat.push(smokedGlassMat);
+  disposablesMat.push(mirrorSilverMat);
 
-  // Outer Gyro Ring + 48 Instanced Precision Tick Flutes
+  const dummy = new THREE.Object3D();
+
+  // Ring A — Outer Beveled Precision Ring + 60 Instanced Machined Radial Tick Marks
   const outerRingGroup = new THREE.Group();
-  outerRingGroup.rotation.set(0.42, 0.25, 0.18);
+  outerRingGroup.rotation.set(0.46, 0.24, 0.18);
   ringsRoot.add(outerRingGroup);
 
-  const outerRingGeo = new THREE.TorusGeometry(2.58, 0.028, 18, 144);
+  const outerRingGeo = new THREE.TorusGeometry(2.44, 0.032, 20, 144);
+  outerRingGeo.scale(1, 1, 0.65);
   disposablesGeo.push(outerRingGeo);
-  outerRingGroup.add(new THREE.Mesh(outerRingGeo, brushedChromeMat));
+  outerRingGroup.add(new THREE.Mesh(outerRingGeo, brushedTitaniumMat));
 
-  const tickCount = 48;
-  const tickGeo = new THREE.BoxGeometry(0.016, 0.11, 0.042);
+  const outerHairlineGeo = new THREE.TorusGeometry(2.33, 0.008, 10, 128);
+  disposablesGeo.push(outerHairlineGeo);
+  outerRingGroup.add(new THREE.Mesh(outerHairlineGeo, mirrorSilverMat));
+
+  const tickCount = 60;
+  const tickGeo = new THREE.BoxGeometry(0.017, 0.115, 0.042);
   disposablesGeo.push(tickGeo);
-  const tickInstanced = new THREE.InstancedMesh(tickGeo, brushedChromeMat, tickCount);
-  const dummy = new THREE.Object3D();
+  const tickInstanced = new THREE.InstancedMesh(tickGeo, mirrorSilverMat, tickCount);
   for (let i = 0; i < tickCount; i++) {
     const angle = (i / tickCount) * Math.PI * 2;
-    const isCardinal = i % 12 === 0;
-    const r = 2.58;
+    const isCardinal = i % 15 === 0;
+    const isMajor = i % 5 === 0;
+    const r = 2.44;
     dummy.position.set(Math.cos(angle) * r, Math.sin(angle) * r, 0);
     dummy.rotation.set(0, 0, angle + Math.PI / 2);
-    dummy.scale.set(isCardinal ? 1.6 : 1.0, isCardinal ? 1.85 : 0.85, isCardinal ? 1.4 : 1.0);
+    dummy.scale.set(
+      isCardinal ? 1.8 : isMajor ? 1.25 : 0.9,
+      isCardinal ? 1.9 : isMajor ? 1.25 : 0.78,
+      isCardinal ? 1.5 : 1.0
+    );
     dummy.updateMatrix();
     tickInstanced.setMatrixAt(i, dummy.matrix);
   }
   tickInstanced.instanceMatrix.needsUpdate = true;
   outerRingGroup.add(tickInstanced);
 
-  // Mid Smoked-Glass Gimbal Band with twin razor-sharp chrome rims
+  // Ring B — Mid Twin-Rail Architectural Gimbal + 8 Machined Cross-Struts
   const midRingGroup = new THREE.Group();
-  midRingGroup.rotation.set(-0.56, 0.44, -0.32);
+  midRingGroup.rotation.set(-0.54, 0.42, -0.28);
   ringsRoot.add(midRingGroup);
 
-  const midGlassGeo = new THREE.TorusGeometry(2.14, 0.068, 18, 128);
-  midGlassGeo.scale(1, 1, 0.28);
-  disposablesGeo.push(midGlassGeo);
-  midRingGroup.add(new THREE.Mesh(midGlassGeo, smokedGlassMat));
+  const midRailOuterGeo = new THREE.TorusGeometry(2.08, 0.019, 14, 128);
+  const midRailInnerGeo = new THREE.TorusGeometry(1.94, 0.014, 12, 128);
+  disposablesGeo.push(midRailOuterGeo, midRailInnerGeo);
+  midRingGroup.add(new THREE.Mesh(midRailOuterGeo, brushedTitaniumMat));
+  midRingGroup.add(new THREE.Mesh(midRailInnerGeo, mirrorSilverMat));
 
-  const midRimOuterGeo = new THREE.TorusGeometry(2.21, 0.009, 10, 128);
-  const midRimInnerGeo = new THREE.TorusGeometry(2.07, 0.009, 10, 128);
-  disposablesGeo.push(midRimOuterGeo, midRimInnerGeo);
-  midRingGroup.add(new THREE.Mesh(midRimOuterGeo, brushedChromeMat));
-  midRingGroup.add(new THREE.Mesh(midRimInnerGeo, brushedChromeMat));
+  const strutCount = 8;
+  const strutGeo = new THREE.BoxGeometry(0.024, 0.16, 0.052);
+  disposablesGeo.push(strutGeo);
+  const strutInstanced = new THREE.InstancedMesh(strutGeo, brushedTitaniumMat, strutCount);
+  for (let i = 0; i < strutCount; i++) {
+    const a = (i / strutCount) * Math.PI * 2;
+    dummy.position.set(Math.cos(a) * 2.01, Math.sin(a) * 2.01, 0);
+    dummy.rotation.set(0, 0, a + Math.PI / 2);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    strutInstanced.setMatrixAt(i, dummy.matrix);
+  }
+  strutInstanced.instanceMatrix.needsUpdate = true;
+  midRingGroup.add(strutInstanced);
 
-  // Inner Counter-Rotating Calibration Ring + 4 Caliper Lugs
+  // Ring C — Inner Counter-Rotating Calibration Ring + 4 Sculpted Caliper Lugs
   const innerRingGroup = new THREE.Group();
-  innerRingGroup.rotation.set(0.88, -0.38, 0.55);
+  innerRingGroup.rotation.set(0.84, -0.36, 0.52);
   ringsRoot.add(innerRingGroup);
 
-  const innerRingGeo = new THREE.TorusGeometry(1.82, 0.018, 14, 112);
+  const innerRingGeo = new THREE.TorusGeometry(1.66, 0.022, 16, 112);
   disposablesGeo.push(innerRingGeo);
-  innerRingGroup.add(new THREE.Mesh(innerRingGeo, obsidianTitaniumMat));
+  innerRingGroup.add(new THREE.Mesh(innerRingGeo, brushedTitaniumMat));
 
-  const lugGeo = new THREE.BoxGeometry(0.14, 0.055, 0.075);
+  const lugGeo = new THREE.BoxGeometry(0.15, 0.06, 0.085);
   disposablesGeo.push(lugGeo);
-  const lugInstanced = new THREE.InstancedMesh(lugGeo, brushedChromeMat, 4);
+  const lugInstanced = new THREE.InstancedMesh(lugGeo, mirrorSilverMat, 4);
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2;
-    dummy.position.set(Math.cos(a) * 1.82, Math.sin(a) * 1.82, 0);
+    dummy.position.set(Math.cos(a) * 1.66, Math.sin(a) * 1.66, 0);
     dummy.rotation.set(0, 0, a);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
@@ -342,83 +547,127 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
   lugInstanced.instanceMatrix.needsUpdate = true;
   innerRingGroup.add(lugInstanced);
 
-  // 4. Instanced Floating Micro-Prisms with Depth Parallax (88 Obsidian/Chrome Monoliths)
-  const prismCount = 88;
-  const prismGeo = new THREE.OctahedronGeometry(0.11, 0);
-  disposablesGeo.push(prismGeo);
+  // ── 3. Two Floating Refractive Crystal Prism Lenses (Fast, Transmission-Free Physical Glass) ──
+  const crystalLensMat = new THREE.MeshPhysicalMaterial({
+    color: (currentTheme === "dark" ? DARK_LENS_COLOR : LIGHT_LENS_COLOR).clone(),
+    metalness: 0.14,
+    roughness: 0.05,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.02,
+    iridescence: 0.72,
+    iridescenceIOR: 1.44,
+    iridescenceThicknessRange: [180, 380],
+    transparent: true,
+    opacity: currentTheme === "dark" ? 0.36 : 0.28,
+    envMapIntensity: currentTheme === "dark" ? 2.2 : 1.5,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  disposablesMat.push(crystalLensMat);
 
-  const prismMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color("#E4E8F0"),
-    metalness: 1.0,
+  const buildCrystalLens = (radius: number): THREE.Group => {
+    const lensGroup = new THREE.Group();
+
+    // Faceted octagonal crystal optical lens disc
+    const facetGeo = new THREE.CylinderGeometry(radius * 0.88, radius, 0.085, 8);
+    facetGeo.rotateX(Math.PI / 2);
+    disposablesGeo.push(facetGeo);
+    lensGroup.add(new THREE.Mesh(facetGeo, crystalLensMat));
+
+    // Machined mirror-chrome lens bezel ring
+    const bezelGeo = new THREE.TorusGeometry(radius * 0.99, 0.018, 12, 8);
+    bezelGeo.rotateZ(Math.PI / 8);
+    disposablesGeo.push(bezelGeo);
+    lensGroup.add(new THREE.Mesh(bezelGeo, mirrorSilverMat));
+
+    // Subtle concentric optical reticle ring
+    const reticleGeo = new THREE.TorusGeometry(radius * 0.54, 0.007, 8, 48);
+    disposablesGeo.push(reticleGeo);
+    lensGroup.add(new THREE.Mesh(reticleGeo, brushedTitaniumMat));
+
+    return lensGroup;
+  };
+
+  const crystalLensA = buildCrystalLens(0.68);
+  crystalLensA.position.set(1.78, 0.72, 1.08);
+  crystalLensA.rotation.set(0.28, -0.58, 0.22);
+  sculptureRoot.add(crystalLensA);
+
+  const crystalLensB = buildCrystalLens(0.56);
+  crystalLensB.position.set(-1.68, -0.84, 0.92);
+  crystalLensB.rotation.set(-0.34, 0.62, -0.25);
+  sculptureRoot.add(crystalLensB);
+
+  // ── 4. Instanced Floating Micro-Prisms with Depth Parallax (56 Bright Silver Shards) ──
+  const shardCount = 56;
+  const shardGeo = new THREE.OctahedronGeometry(0.095, 0);
+  disposablesGeo.push(shardGeo);
+
+  const shardMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color("#E8EEF7"),
+    metalness: 0.95,
     roughness: 0.12,
     clearcoat: 0.9,
-    clearcoatRoughness: 0.06,
-    envMapIntensity: currentTheme === "dark" ? 1.55 : 1.15,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: currentTheme === "dark" ? 1.85 : 1.25,
   });
-  disposablesMat.push(prismMat);
+  disposablesMat.push(shardMat);
 
-  const prismField = new THREE.InstancedMesh(prismGeo, prismMat, prismCount);
-  const rng = mulberry32(20260417);
-  const prismSeeds: PrismSeed[] = [];
+  const shardField = new THREE.InstancedMesh(shardGeo, shardMat, shardCount);
+  const rng = mulberry32(20261231);
+  const shardSeeds: ShardSeed[] = [];
   const tmpColor = new THREE.Color();
 
-  for (let i = 0; i < prismCount; i++) {
+  for (let i = 0; i < shardCount; i++) {
     const theta = rng() * Math.PI * 2;
-    const radius = 3.25 + rng() * 7.6;
-    const ySpread = (rng() - 0.5) * 6.8;
-    const zOffset = (rng() - 0.5) * 5.2 - 0.6;
+    const radius = 3.35 + rng() * 6.8;
+    const ySpread = (rng() - 0.5) * 6.2;
+    const zOffset = (rng() - 0.5) * 4.8 - 0.5;
 
     const basePos = new THREE.Vector3(
       Math.cos(theta) * radius,
       ySpread,
-      Math.sin(theta) * radius * 0.72 + zOffset
+      Math.sin(theta) * radius * 0.7 + zOffset
     );
     const baseRot = new THREE.Euler(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
-    const s = 0.48 + rng() * 1.15;
-    const elongation = 1.4 + rng() * 2.2;
-    const scale = new THREE.Vector3(s * 0.42, s * elongation, s * 0.42);
+    const s = 0.44 + rng() * 0.95;
+    const elongation = 1.5 + rng() * 2.1;
+    const scale = new THREE.Vector3(s * 0.36, s * elongation, s * 0.36);
 
-    prismSeeds.push({
+    shardSeeds.push({
       basePos,
       baseRot,
       scale,
-      orbitSpeed: (rng() - 0.5) * 0.12,
-      bobSpeed: 0.45 + rng() * 0.75,
-      bobAmp: 0.08 + rng() * 0.18,
+      orbitSpeed: (rng() - 0.5) * 0.11,
+      bobSpeed: 0.45 + rng() * 0.7,
+      bobAmp: 0.08 + rng() * 0.16,
       phase: rng() * Math.PI * 2,
     });
 
-    const shade = 0.42 + rng() * 0.58;
-    tmpColor.setRGB(shade, shade * 1.01, shade * 1.04);
-    prismField.setColorAt(i, tmpColor);
+    const shade = 0.68 + rng() * 0.32;
+    tmpColor.setRGB(shade, shade * 1.01, Math.min(1, shade * 1.04));
+    shardField.setColorAt(i, tmpColor);
   }
-  if (prismField.instanceColor) {
-    prismField.instanceColor.needsUpdate = true;
+  if (shardField.instanceColor) {
+    shardField.instanceColor.needsUpdate = true;
   }
-  scene.add(prismField);
+  scene.add(shardField);
 
-  // 5. Subtle Architectural Horizon Coordinate Ring below sculpture
-  const horizonGeo = new THREE.TorusGeometry(4.9, 0.009, 8, 128);
-  horizonGeo.rotateX(Math.PI / 2);
-  disposablesGeo.push(horizonGeo);
-  const horizonMat = new THREE.MeshBasicMaterial({
-    color: currentTheme === "dark" ? "#3F4554" : "#B4BAC6",
-    transparent: true,
-    opacity: currentTheme === "dark" ? 0.34 : 0.28,
-  });
-  disposablesMat.push(horizonMat);
-  const horizonRing = new THREE.Mesh(horizonGeo, horizonMat);
-  horizonRing.position.y = -2.95;
-  scene.add(horizonRing);
+  // ── 5. Subtle Receding 3D Perspective Studio Floor Grid ──
+  const floorGrid = createPerspectiveFloorGrid(currentTheme);
+  disposablesGeo.push(floorGrid.geo);
+  disposablesMat.push(floorGrid.mat);
+  scene.add(floorGrid.mesh);
 
   // ── Scratch Vectors (zero per-frame heap allocations) ──
   const camPosScratch = new THREE.Vector3();
   const camLookScratch = new THREE.Vector3();
+  const haloDirScratch = new THREE.Vector3();
   const targetBgScratch = new THREE.Color();
-  const targetChromeScratch = new THREE.Color();
-  const targetObsidianScratch = new THREE.Color();
-  const targetGlassScratch = new THREE.Color();
-  const targetBrushedScratch = new THREE.Color();
+  const targetMercuryScratch = new THREE.Color();
+  const targetTitaniumScratch = new THREE.Color();
+  const targetLensScratch = new THREE.Color();
+  const targetGridScratch = new THREE.Color();
 
   // ── Telemetry & Animation Loop State ──
   let rafId = 0;
@@ -448,9 +697,9 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
     };
   };
 
-  const updatePrisms = (t: number) => {
-    for (let i = 0; i < prismCount; i++) {
-      const seed = prismSeeds[i];
+  const updateShards = (t: number) => {
+    for (let i = 0; i < shardCount; i++) {
+      const seed = shardSeeds[i];
       const angle = t * seed.orbitSpeed;
       const cosA = Math.cos(angle);
       const sinA = Math.sin(angle);
@@ -466,33 +715,45 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
       );
       dummy.scale.copy(seed.scale);
       dummy.updateMatrix();
-      prismField.setMatrixAt(i, dummy.matrix);
+      shardField.setMatrixAt(i, dummy.matrix);
     }
-    prismField.instanceMatrix.needsUpdate = true;
+    shardField.instanceMatrix.needsUpdate = true;
   };
 
   const renderSingleFrame = (dt: number, snap = false) => {
     if (isDisposed) return;
 
-    const lerpRate = snap ? 1 : Math.min(1, dt * 5.2);
+    const lerpRate = snap ? 1 : Math.min(1, dt * 5.4);
     const themeLerp = snap ? 1 : Math.min(1, dt * 6.5);
 
     smoothedScroll += (targetScroll - smoothedScroll) * (snap ? 1 : Math.min(1, dt * 6.2));
-    smoothedPointer.lerp(targetPointer, snap ? 1 : Math.min(1, dt * 4.2));
+    smoothedPointer.lerp(targetPointer, snap ? 1 : Math.min(1, dt * 4.5));
 
     if (!isReducedMotion) {
       elapsedSeconds += dt;
+
+      // Spring-damped cursor velocity rotational physics
+      spinAngleY += spinImpulseY * dt * 2.2;
+      spinAngleX += spinImpulseX * dt * 1.6;
+      const velDecay = Math.pow(0.06, dt);
+      spinImpulseX *= velDecay;
+      spinImpulseY *= velDecay;
+      rippleEnergy *= Math.pow(0.12, dt);
+      // Gentle elastic spring-back on extra pitch angle
+      spinAngleX *= Math.pow(0.45, dt);
     }
 
-    // Smooth ambient presence dim during Work/3D Devices section (0.48 – 0.78)
-    // plus gentle specular softening on narrow portrait mobile Hero so typography stays crisp
+    // Smooth ambient presence dim across all scrolled content sections past Hero (0.10+)
+    // so the gleaming Liquid-Mercury core stays 100% vivid on Hero (0..0.08) while receding
+    // cleanly behind Solutions, Work, Credentials, and Contact typography.
     const enterWorkDim = smoothstep(0.42, 0.56, smoothedScroll);
     const exitWorkDim = 1 - smoothstep(0.74, 0.88, smoothedScroll);
     const workDimFactor = enterWorkDim * exitWorkDim;
+    const postHeroAmbientDim = smoothstep(0.1, 0.24, smoothedScroll) * 0.82;
     const aspect = camera.aspect;
     const mobileFactor = aspect < 0.9 ? smoothstep(0.9, 0.45, aspect) : 0;
-    const heroMobileSoften = mobileFactor * (1 - smoothstep(0.18, 0.34, smoothedScroll)) * 0.42;
-    const dimFactor = Math.min(1, Math.max(workDimFactor, heroMobileSoften));
+    const heroMobileSoften = mobileFactor * (1 - smoothstep(0.18, 0.34, smoothedScroll)) * 0.34;
+    const dimFactor = Math.min(1, Math.max(workDimFactor, postHeroAmbientDim, heroMobileSoften));
 
     // Theme color & studio atmosphere interpolation
     const isDark = currentTheme === "dark";
@@ -500,80 +761,122 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
     bgColor.lerp(targetBgScratch, themeLerp);
     fog.color.copy(bgColor);
 
-    const baseFogDensity = isDark ? 0.052 : 0.04;
-    const targetFogDensity = baseFogDensity + dimFactor * 0.024;
+    const baseFogDensity = isDark ? 0.036 : 0.032;
+    const targetFogDensity = baseFogDensity + dimFactor * (isDark ? 0.052 : 0.032);
     fog.density += (targetFogDensity - fog.density) * themeLerp;
 
-    const targetExposure = (isDark ? 1.18 : 1.04) * (1 - dimFactor * 0.18);
+    const targetExposure = (isDark ? 1.24 : 1.06) * (1 - dimFactor * (isDark ? 0.28 : 0.14));
     renderer.toneMappingExposure += (targetExposure - renderer.toneMappingExposure) * themeLerp;
 
-    targetChromeScratch.copy(isDark ? DARK_CHROME_TINT : LIGHT_CHROME_TINT);
-    liquidChromeMat.color.lerp(targetChromeScratch, themeLerp);
-    liquidChromeMat.envMapIntensity =
-      (isDark ? 1.88 : 1.38) * (1 - dimFactor * 0.38);
+    targetMercuryScratch.copy(isDark ? DARK_MERCURY_COLOR : LIGHT_MERCURY_COLOR);
+    liquidMercuryMat.color.lerp(targetMercuryScratch, themeLerp);
+    liquidMercuryMat.envMapIntensity =
+      (isDark ? 1.92 : 1.48) * (1 - dimFactor * (isDark ? 0.64 : 0.38));
 
-    targetObsidianScratch.copy(isDark ? DARK_OBSIDIAN_TINT : LIGHT_OBSIDIAN_TINT);
-    obsidianTitaniumMat.color.lerp(targetObsidianScratch, themeLerp);
+    mercuryUniforms.uFresnelStrength.value =
+      (isDark ? 0.82 : 0.22) * (1 - dimFactor * (isDark ? 0.72 : 0.45));
+    mercuryUniforms.uRimSilverColor.value.lerp(
+      isDark ? DARK_RIM_SILVER : LIGHT_RIM_SILVER,
+      themeLerp
+    );
+    mercuryUniforms.uRimIceColor.value.lerp(isDark ? DARK_RIM_ICE : LIGHT_RIM_ICE, themeLerp);
 
-    targetBrushedScratch.set(isDark ? "#E2E8F0" : "#8B93A3");
-    brushedChromeMat.color.lerp(targetBrushedScratch, themeLerp);
-    brushedChromeMat.envMapIntensity =
-      (isDark ? 1.65 : 1.24) * (1 - dimFactor * 0.36);
+    targetTitaniumScratch.copy(isDark ? DARK_TITANIUM_COLOR : LIGHT_TITANIUM_COLOR);
+    brushedTitaniumMat.color.lerp(targetTitaniumScratch, themeLerp);
+    brushedTitaniumMat.envMapIntensity =
+      (isDark ? 1.85 : 1.35) * (1 - dimFactor * (isDark ? 0.62 : 0.36));
 
-    targetGlassScratch.copy(isDark ? DARK_GLASS_TINT : LIGHT_GLASS_TINT);
-    smokedGlassMat.color.lerp(targetGlassScratch, themeLerp);
-    smokedGlassMat.opacity = (isDark ? 0.44 : 0.3) * (1 - dimFactor * 0.44);
+    mirrorSilverMat.color.set(isDark ? "#F1F5F9" : "#9AA5B8");
+    mirrorSilverMat.envMapIntensity =
+      (isDark ? 2.0 : 1.4) * (1 - dimFactor * (isDark ? 0.62 : 0.36));
 
-    prismMat.envMapIntensity = (isDark ? 1.55 : 1.15) * (1 - dimFactor * 0.36);
-    horizonMat.color.set(isDark ? "#3F4554" : "#B4BAC6");
-    horizonMat.opacity = (isDark ? 0.32 : 0.24) * (1 - dimFactor * 0.45);
+    targetLensScratch.copy(isDark ? DARK_LENS_COLOR : LIGHT_LENS_COLOR);
+    crystalLensMat.color.lerp(targetLensScratch, themeLerp);
+    crystalLensMat.opacity = (isDark ? 0.36 : 0.26) * (1 - dimFactor * (isDark ? 0.68 : 0.45));
+    crystalLensMat.envMapIntensity =
+      (isDark ? 2.2 : 1.5) * (1 - dimFactor * (isDark ? 0.6 : 0.36));
 
-    keyLight.intensity = (isDark ? 2.4 : 1.9) * (1 - dimFactor * 0.28);
-    rimLight.intensity = (isDark ? 3.1 : 1.65) * (1 - dimFactor * 0.24);
+    shardMat.envMapIntensity =
+      (isDark ? 1.85 : 1.25) * (1 - dimFactor * (isDark ? 0.6 : 0.36));
+
+    // Volumetric spotlight halo (glows in Dark Mode Hero, dims deeply behind scrolled text)
+    const targetHaloOpacity = isDark ? 0.78 * (1 - dimFactor * 0.88) : 0.0;
+    haloMat.opacity += (targetHaloOpacity - haloMat.opacity) * themeLerp;
+
+    // Perspective floor grid
+    targetGridScratch.copy(isDark ? DARK_GRID_COLOR : LIGHT_GRID_COLOR);
+    floorGrid.uniforms.uColor.value.lerp(targetGridScratch, themeLerp);
+    floorGrid.uniforms.uOpacity.value = (isDark ? 0.26 : 0.16) * (1 - dimFactor * 0.62);
+    floorGrid.uniforms.uTime.value = elapsedSeconds;
+
+    keyLight.intensity = (isDark ? 2.8 : 2.1) * (1 - dimFactor * (isDark ? 0.56 : 0.26));
+    rimLight.intensity = (isDark ? 3.8 : 1.9) * (1 - dimFactor * (isDark ? 0.58 : 0.24));
+    sideFill.intensity = (isDark ? 1.55 : 1.15) * (1 - dimFactor * (isDark ? 0.55 : 0.24));
+    hemiLight.intensity = (isDark ? 0.72 : 0.85) * (1 - dimFactor * (isDark ? 0.52 : 0.18));
 
     // Update GPU morph uniforms
-    liquidUniforms.uTime.value = elapsedSeconds;
-    liquidUniforms.uScroll.value = smoothedScroll;
-    liquidUniforms.uMorphAmp.value = isReducedMotion ? 0.0 : 0.058;
+    mercuryUniforms.uTime.value = elapsedSeconds;
+    mercuryUniforms.uScroll.value = smoothedScroll;
+    mercuryUniforms.uMorphAmp.value = isReducedMotion ? 0.12 : 0.165;
+    mercuryUniforms.uRippleEnergy.value = isReducedMotion ? 0 : Math.min(rippleEnergy, 1.0);
 
-    // Choreographed sculpture & gyroscopic ring rotation
+    // Choreographed sculpture, gyroscopic precision cage & crystal lens motion
     const scrollAngle = smoothedScroll * Math.PI * 1.45;
-    liquidCoreMesh.rotation.set(
-      elapsedSeconds * 0.14 + smoothedPointer.y * 0.24,
-      elapsedSeconds * 0.22 + scrollAngle + smoothedPointer.x * 0.35,
+    mercuryCoreMesh.rotation.set(
+      elapsedSeconds * 0.13 + smoothedPointer.y * 0.22 + spinAngleX,
+      elapsedSeconds * 0.21 + scrollAngle + smoothedPointer.x * 0.32 + spinAngleY,
       elapsedSeconds * 0.07
     );
 
-    innerCoreMesh.rotation.set(
-      -elapsedSeconds * 0.28,
-      -elapsedSeconds * 0.36 + scrollAngle * 0.5,
-      elapsedSeconds * 0.16
-    );
-
     outerRingGroup.rotation.set(
-      0.42 + Math.sin(elapsedSeconds * 0.22) * 0.14 + smoothedScroll * 0.85,
-      0.25 + elapsedSeconds * 0.12 - smoothedPointer.x * 0.22,
+      0.46 + Math.sin(elapsedSeconds * 0.24) * 0.14 + smoothedScroll * 0.85 + spinAngleX * 0.6,
+      0.24 + elapsedSeconds * 0.14 - smoothedPointer.x * 0.24 + spinAngleY * 0.8,
       0.18 + elapsedSeconds * 0.08
     );
 
     midRingGroup.rotation.set(
-      -0.56 + elapsedSeconds * 0.1 + smoothedPointer.y * 0.18,
-      0.44 - elapsedSeconds * 0.18 + smoothedScroll * 1.2,
-      -0.32 - elapsedSeconds * 0.09
+      -0.54 + elapsedSeconds * 0.11 + smoothedPointer.y * 0.2 - spinAngleX * 0.5,
+      0.42 - elapsedSeconds * 0.19 + smoothedScroll * 1.2 - spinAngleY * 0.65,
+      -0.28 - elapsedSeconds * 0.09
     );
 
     innerRingGroup.rotation.set(
-      0.88 - elapsedSeconds * 0.21,
-      -0.38 + elapsedSeconds * 0.25,
-      0.55 + smoothedScroll * 1.6
+      0.84 - elapsedSeconds * 0.22,
+      -0.36 + elapsedSeconds * 0.26 + spinAngleY * 0.5,
+      0.52 + smoothedScroll * 1.6
+    );
+
+    // Floating crystal prism lenses orbit gracefully around opposite flanks
+    const lensOrbitA = elapsedSeconds * 0.24 + scrollAngle * 0.4 + spinAngleY * 0.35;
+    crystalLensA.position.set(
+      Math.cos(lensOrbitA + 0.52) * 2.04,
+      0.66 + Math.sin(elapsedSeconds * 0.65) * 0.18,
+      Math.sin(lensOrbitA + 0.52) * 1.55
+    );
+    crystalLensA.rotation.set(
+      0.26 + Math.sin(elapsedSeconds * 0.45) * 0.12,
+      -lensOrbitA - 0.52 + Math.PI * 0.35,
+      0.18
+    );
+
+    const lensOrbitB = elapsedSeconds * 0.2 + scrollAngle * 0.4 + Math.PI + spinAngleY * 0.25;
+    crystalLensB.position.set(
+      Math.cos(lensOrbitB + 0.4) * 1.94,
+      -0.72 + Math.cos(elapsedSeconds * 0.58) * 0.18,
+      Math.sin(lensOrbitB + 0.4) * 1.48
+    );
+    crystalLensB.rotation.set(
+      -0.3 + Math.cos(elapsedSeconds * 0.42) * 0.12,
+      -lensOrbitB - 0.4 + Math.PI * 0.35,
+      -0.22
     );
 
     // Subtle vertical breathing on master sculpture
-    sculptureRoot.position.y = Math.sin(elapsedSeconds * 0.65) * (isReducedMotion ? 0 : 0.08);
+    sculptureRoot.position.y = Math.sin(elapsedSeconds * 0.65) * (isReducedMotion ? 0 : 0.075);
     const scaleSubtle = 1 - workDimFactor * 0.12;
     sculptureRoot.scale.setScalar(scaleSubtle);
 
-    updatePrisms(elapsedSeconds);
+    updateShards(elapsedSeconds);
 
     // Evaluate scroll-choreographed CatmullRom spline camera
     const u = Math.min(Math.max(smoothedScroll, 0), 1);
@@ -597,6 +900,11 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
 
     camera.position.lerp(camPosScratch, lerpRate);
     camera.lookAt(camLookScratch);
+
+    // Keep volumetric spotlight halo cleanly centered behind the sculpture relative to camera
+    haloDirScratch.copy(camPosScratch).sub(sculptureRoot.position).normalize();
+    haloMesh.position.copy(sculptureRoot.position).addScaledVector(haloDirScratch, -2.3);
+    haloMesh.quaternion.copy(camera.quaternion);
 
     renderer.render(scene, camera);
 
@@ -699,10 +1007,20 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
     },
 
     setPointerNdc(x: number, y: number) {
-      targetPointer.set(
-        Math.min(Math.max(x, -1), 1),
-        Math.min(Math.max(y, -1), 1)
-      );
+      const clampedX = Math.min(Math.max(x, -1), 1);
+      const clampedY = Math.min(Math.max(y, -1), 1);
+      if (hasLastPointer && !isReducedMotion) {
+        const dx = clampedX - lastPointerNdcX;
+        const dy = clampedY - lastPointerNdcY;
+        const speed = Math.hypot(dx, dy);
+        spinImpulseY = THREE.MathUtils.clamp(spinImpulseY + dx * 2.8, -3.2, 3.2);
+        spinImpulseX = THREE.MathUtils.clamp(spinImpulseX - dy * 2.0, -2.2, 2.2);
+        rippleEnergy = Math.min(1.0, rippleEnergy + speed * 2.4);
+      }
+      hasLastPointer = true;
+      lastPointerNdcX = clampedX;
+      lastPointerNdcY = clampedY;
+      targetPointer.set(clampedX, clampedY);
     },
 
     resize(width: number, height: number) {
@@ -724,6 +1042,7 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
 
       for (const geo of disposablesGeo) geo.dispose();
       for (const mat of disposablesMat) mat.dispose();
+      for (const tex of disposablesTex) tex.dispose();
       envBundle.dispose();
       renderer.dispose();
 

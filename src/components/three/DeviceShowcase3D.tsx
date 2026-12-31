@@ -44,8 +44,9 @@ class DeviceCanvasErrorBoundary extends Component<BoundaryProps, BoundaryState> 
 }
 
 const RIG_LABELS: Record<DeviceRigMode, string> = {
-  laptop: "3D UNIBODY WORKSTATION",
+  laptop: "3D NATURAL TITANIUM WORKSTATION",
   phone: "3D TITANIUM SMARTPHONE",
+  "phone-trio": "3D ANDROID APP TRIO",
   "dual-laptop-phone": "3D DUAL ECOSYSTEM RIG",
   "audio-hardware": "3D STUDIO DSP CONSOLE",
 };
@@ -56,6 +57,9 @@ function DeviceShowcaseFallback({
   projectTitle,
   laptopImage,
   phoneImage,
+  phoneTrioImages,
+  activePhoneIndex = 0,
+  onSelectPhoneIndex,
   brandIcon,
 }: {
   theme: "light" | "dark";
@@ -63,12 +67,15 @@ function DeviceShowcaseFallback({
   projectTitle: string;
   laptopImage?: DeviceScreenInput;
   phoneImage?: DeviceScreenInput;
+  phoneTrioImages?: DeviceScreenInput[];
+  activePhoneIndex?: number;
+  onSelectPhoneIndex?: (index: number) => void;
   brandIcon?: string;
 }) {
   const isDark = theme === "dark";
   const frameClass = isDark
-    ? "border-white/15 bg-[#090A0E] text-white"
-    : "border-zinc-300 bg-zinc-950 text-white";
+    ? "border-slate-300/35 bg-[#12161F] text-white"
+    : "border-zinc-400 bg-zinc-950 text-white";
 
   if (rigMode === "audio-hardware") {
     return (
@@ -115,6 +122,47 @@ function DeviceShowcaseFallback({
     );
   }
 
+  if (rigMode === "phone-trio" && phoneTrioImages && phoneTrioImages.length > 0) {
+    const safeActive = ((activePhoneIndex % phoneTrioImages.length) + phoneTrioImages.length) % phoneTrioImages.length;
+    const leftIdx = (safeActive + phoneTrioImages.length - 1) % phoneTrioImages.length;
+    const rightIdx = (safeActive + 1) % phoneTrioImages.length;
+    const ordered = [
+      { idx: leftIdx, role: "left" as const },
+      { idx: safeActive, role: "center" as const },
+      { idx: rightIdx, role: "right" as const },
+    ];
+
+    return (
+      <div className="flex h-full w-full items-center justify-center gap-3 px-4 py-8 sm:gap-5">
+        {ordered.map(({ idx, role }) => {
+          const item = phoneTrioImages[idx];
+          if (!item) return null;
+          const isCenter = role === "center";
+          return (
+            <button
+              key={`${idx}-${role}`}
+              type="button"
+              onClick={() => onSelectPhoneIndex?.(idx)}
+              className={cn(
+                "relative flex flex-col overflow-hidden rounded-[22px] border-2 p-1.5 shadow-2xl transition-transform duration-300",
+                frameClass,
+                isCenter
+                  ? "z-10 w-[148px] scale-105 sm:w-[176px]"
+                  : "w-[116px] opacity-85 hover:opacity-100 sm:w-[140px]"
+              )}
+            >
+              <img
+                src={item.src}
+                alt={item.caption || `${projectTitle} — ${item.label}`}
+                className="aspect-[9/19.5] w-full rounded-[16px] bg-[#08090D] object-contain"
+              />
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full w-full items-center justify-center gap-4 p-5 sm:p-8">
       {(rigMode === "laptop" || rigMode === "dual-laptop-phone") && laptopImage ? (
@@ -138,7 +186,9 @@ function DeviceShowcaseFallback({
           className={cn(
             "relative flex max-h-full flex-col overflow-hidden rounded-[22px] border-2 p-1.5 shadow-2xl",
             frameClass,
-            rigMode === "dual-laptop-phone" ? "w-[132px] sm:w-[152px]" : "w-[190px] sm:w-[210px]"
+            rigMode === "dual-laptop-phone"
+              ? "w-[132px] sm:w-[152px]"
+              : "w-[190px] sm:w-[210px]"
           )}
         >
           <img
@@ -154,11 +204,12 @@ function DeviceShowcaseFallback({
 
 /**
  * Real Interactive WebGL 3D Device Showcase Stage.
- * - Renders sculpted 3D hardware (`laptop`, `phone`, `dual-laptop-phone`, `audio-hardware`)
- *   with high-contrast studio PMREM reflections and razor-sharp aspect-fit real screenshots.
- * - Drag freely to orbit 360° with inertia, double-click or press Reset to recenter.
+ * - Renders sculpted Natural Titanium 3D hardware (`laptop`, `phone`, `phone-trio`,
+ *   `dual-laptop-phone`, `audio-hardware`) with Apple-Keynote cyclorama lighting
+ *   and vivid full-sRGB OLED screens.
+ * - Drag freely to orbit 360° with inertia, click flanking phones in `phone-trio`
+ *   to glide them front-and-center, double-click or press Reset to recenter.
  * - Hard-pauses rAF via IntersectionObserver when off-screen (0% GPU usage).
- * - Graceful WebGL-disabled fallback and `prefers-reduced-motion` static frame support.
  */
 export function DeviceShowcase3D({
   theme,
@@ -166,6 +217,9 @@ export function DeviceShowcase3D({
   projectTitle,
   laptopImage,
   phoneImage,
+  phoneTrioImages,
+  activePhoneIndex = 0,
+  onSelectPhoneIndex,
   brandIcon,
   onInspectFullscreen,
   className,
@@ -190,23 +244,45 @@ export function DeviceShowcase3D({
       projectTitle={projectTitle}
       laptopImage={laptopImage}
       phoneImage={phoneImage}
+      phoneTrioImages={phoneTrioImages}
+      activePhoneIndex={activePhoneIndex}
+      onSelectPhoneIndex={onSelectPhoneIndex}
       brandIcon={brandIcon}
     />
   );
 
   const chipStyle = isDark
-    ? "border-white/12 bg-[#090A0E]/85 text-zinc-300"
+    ? "border-white/15 bg-[#0A0C12]/85 text-zinc-200"
     : "border-zinc-900/12 bg-white/90 text-zinc-700";
 
   const btnStyle = isDark
-    ? "border-white/15 bg-[#090A0E]/88 text-zinc-200 hover:border-white/35 hover:bg-white/10 hover:text-white"
+    ? "border-white/15 bg-[#0A0C12]/88 text-zinc-200 hover:border-white/35 hover:bg-white/10 hover:text-white"
     : "border-zinc-900/15 bg-white/92 text-zinc-800 hover:border-zinc-900/35 hover:bg-zinc-100 hover:text-zinc-950";
 
   const interactionBadge = !canRenderWebGL
     ? "FRAMED VIEW"
     : reducedMotion
       ? "STATIC 3D"
-      : "DRAG TO ORBIT 360°";
+      : rigMode === "phone-trio"
+        ? "CLICK PHONE OR DRAG 360°"
+        : "DRAG TO ORBIT 360°";
+
+  const activeTrioScreen =
+    phoneTrioImages && phoneTrioImages.length > 0
+      ? phoneTrioImages[
+          ((activePhoneIndex % phoneTrioImages.length) + phoneTrioImages.length) %
+            phoneTrioImages.length
+        ]
+      : undefined;
+
+  const bottomHudLabel =
+    rigMode === "phone-trio"
+      ? activeTrioScreen?.label || phoneImage?.label || "3D Android App Trio"
+      : rigMode === "dual-laptop-phone" && phoneImage?.label && laptopImage?.label
+        ? `${phoneImage.label} · ${laptopImage.label}`
+        : rigMode === "phone"
+          ? phoneImage?.label || "Mobile UI Preview"
+          : laptopImage?.label || phoneImage?.label || "Real-Time DSP Hardware";
 
   return (
     <div
@@ -215,19 +291,19 @@ export function DeviceShowcase3D({
       className={cn(
         "relative isolate h-[340px] w-full overflow-hidden rounded-xl sm:h-[420px] lg:h-[470px]",
         isDark
-          ? "border border-white/10 bg-[#0A0B0F]/75"
-          : "border border-zinc-200 bg-zinc-100/75",
+          ? "border border-white/12 bg-[#0A0C11]/82"
+          : "border border-zinc-200 bg-zinc-100/80",
         className
       )}
     >
-      {/* Subtle studio radial backdrop glow behind the 3D hardware (pure monochrome obsidian/silver) */}
+      {/* Subtle Apple-Keynote radial studio spotlight cyclorama glow behind the 3D hardware */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
         style={{
           background: isDark
-            ? "radial-gradient(ellipse 70% 62% at 50% 46%, rgba(255,255,255,0.075) 0%, rgba(148,163,184,0.025) 42%, rgba(6,6,8,0.12) 100%)"
-            : "radial-gradient(ellipse 70% 62% at 50% 46%, rgba(255,255,255,0.9) 0%, rgba(226,232,240,0.45) 55%, rgba(212,216,226,0.22) 100%)",
+            ? "radial-gradient(ellipse 74% 66% at 50% 45%, rgba(236,244,255,0.14) 0%, rgba(168,186,210,0.05) 42%, rgba(6,6,8,0.18) 100%)"
+            : "radial-gradient(ellipse 74% 66% at 50% 45%, rgba(255,255,255,0.94) 0%, rgba(226,232,240,0.52) 55%, rgba(212,216,226,0.24) 100%)",
         }}
       />
 
@@ -271,6 +347,9 @@ export function DeviceShowcase3D({
                 projectTitle={projectTitle}
                 laptopImage={laptopImage}
                 phoneImage={phoneImage}
+                phoneTrioImages={phoneTrioImages}
+                activePhoneIndex={activePhoneIndex}
+                onSelectPhoneIndex={onSelectPhoneIndex}
                 brandIcon={brandIcon}
                 reducedMotion={reducedMotion}
                 onContextLost={() => setContextFailed(true)}
@@ -282,7 +361,7 @@ export function DeviceShowcase3D({
         )}
       </div>
 
-      {/* Bottom-right subtle studio controls */}
+      {/* Bottom studio controls */}
       <div className="pointer-events-none absolute inset-x-3.5 bottom-3.5 z-10 flex items-center justify-between gap-2">
         <span
           className={cn(
@@ -290,11 +369,7 @@ export function DeviceShowcase3D({
             chipStyle
           )}
         >
-          {rigMode === "dual-laptop-phone" && phoneImage?.label && laptopImage?.label
-            ? `${phoneImage.label} · ${laptopImage.label}`
-            : rigMode === "phone"
-              ? phoneImage?.label || "Mobile UI Preview"
-              : laptopImage?.label || phoneImage?.label || "Real-Time DSP Hardware"}
+          {bottomHudLabel}
         </span>
 
         <div className="pointer-events-auto ml-auto flex items-center gap-1.5">

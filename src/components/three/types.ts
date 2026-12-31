@@ -1,5 +1,10 @@
 export type ThemeMode = "light" | "dark";
-export type DeviceRigMode = "laptop" | "phone" | "dual-laptop-phone" | "audio-hardware";
+export type DeviceRigMode =
+  | "laptop"
+  | "phone"
+  | "phone-trio"
+  | "dual-laptop-phone"
+  | "audio-hardware";
 
 export interface DeviceScreenInput {
   src: string;
@@ -14,6 +19,9 @@ export interface DeviceShowcase3DProps {
   projectTitle: string;
   laptopImage?: DeviceScreenInput;
   phoneImage?: DeviceScreenInput;
+  phoneTrioImages?: DeviceScreenInput[];
+  activePhoneIndex?: number;
+  onSelectPhoneIndex?: (index: number) => void;
   brandIcon?: string;
   onInspectFullscreen?: () => void;
   className?: string;

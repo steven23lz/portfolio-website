@@ -8,6 +8,9 @@ export interface DeviceShowcase3DCanvasProps {
   projectTitle: string;
   laptopImage?: DeviceScreenInput;
   phoneImage?: DeviceScreenInput;
+  phoneTrioImages?: DeviceScreenInput[];
+  activePhoneIndex?: number;
+  onSelectPhoneIndex?: (index: number) => void;
   brandIcon?: string;
   reducedMotion: boolean;
   onContextLost?: () => void;
@@ -27,6 +30,9 @@ export const DeviceShowcase3DCanvas = forwardRef<
     projectTitle,
     laptopImage,
     phoneImage,
+    phoneTrioImages,
+    activePhoneIndex = 0,
+    onSelectPhoneIndex,
     brandIcon,
     reducedMotion,
     onContextLost,
@@ -37,6 +43,8 @@ export const DeviceShowcase3DCanvas = forwardRef<
   const controllerRef = useRef<DeviceRigController | null>(null);
   const onContextLostRef = useRef(onContextLost);
   onContextLostRef.current = onContextLost;
+  const onSelectPhoneRef = useRef(onSelectPhoneIndex);
+  onSelectPhoneRef.current = onSelectPhoneIndex;
 
   const initialRef = useRef({
     theme,
@@ -44,6 +52,8 @@ export const DeviceShowcase3DCanvas = forwardRef<
     projectTitle,
     laptopImage,
     phoneImage,
+    phoneTrioImages,
+    activePhoneIndex,
     brandIcon,
     reducedMotion,
   });
@@ -69,6 +79,9 @@ export const DeviceShowcase3DCanvas = forwardRef<
         projectTitle: initialRef.current.projectTitle,
         laptopImage: initialRef.current.laptopImage,
         phoneImage: initialRef.current.phoneImage,
+        phoneTrioImages: initialRef.current.phoneTrioImages,
+        activePhoneIndex: initialRef.current.activePhoneIndex,
+        onSelectPhoneIndex: (idx) => onSelectPhoneRef.current?.(idx),
         brandIcon: initialRef.current.brandIcon,
         reducedMotion: initialRef.current.reducedMotion,
         onContextLost: () => onContextLostRef.current?.(),
@@ -123,8 +136,22 @@ export const DeviceShowcase3DCanvas = forwardRef<
   }, [rigMode]);
 
   useEffect(() => {
-    controllerRef.current?.setScreens(projectTitle, laptopImage, phoneImage, brandIcon);
-  }, [projectTitle, laptopImage, phoneImage, brandIcon]);
+    controllerRef.current?.setScreens(
+      projectTitle,
+      laptopImage,
+      phoneImage,
+      brandIcon,
+      phoneTrioImages
+    );
+  }, [projectTitle, laptopImage, phoneImage, brandIcon, phoneTrioImages]);
+
+  useEffect(() => {
+    controllerRef.current?.setActivePhoneIndex(activePhoneIndex);
+  }, [activePhoneIndex]);
+
+  useEffect(() => {
+    controllerRef.current?.setOnSelectPhoneIndex((idx) => onSelectPhoneRef.current?.(idx));
+  }, [onSelectPhoneIndex]);
 
   useEffect(() => {
     controllerRef.current?.setReducedMotion(reducedMotion);

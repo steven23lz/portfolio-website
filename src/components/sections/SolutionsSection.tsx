@@ -1,5 +1,7 @@
-import { ArrowDownRight, ArrowUpRight, Box } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Box, Smartphone } from "lucide-react";
 import { BUSINESS_SOLUTIONS } from "@/data/portfolioData";
+
+const MOBILE_PROOF_PROJECT_IDS = new Set(["pawik-platform", "cinebai-mobile"]);
 
 export interface SolutionsSectionProps {
   onLoadProjectInShowroom: (projectId: string) => void;
@@ -100,17 +102,28 @@ export function SolutionsSection({ onLoadProjectInShowroom }: SolutionsSectionPr
                       <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
                         Load in 3D Stage:
                       </span>
-                      {item.proofLinks.map((proof) => (
-                        <button
-                          key={`${item.num}-${proof.projectId}`}
-                          type="button"
-                          onClick={() => onLoadProjectInShowroom(proof.projectId)}
-                          className="inline-flex items-center gap-1 rounded-[5px] border border-line-strong bg-surface-alt/80 px-2.5 py-1 font-mono text-[11px] font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-accent-fg"
-                        >
-                          <span>{proof.label}</span>
-                          <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-                        </button>
-                      ))}
+                      {item.proofLinks.map((proof) => {
+                        const isMobileApp =
+                          item.num === "02" && MOBILE_PROOF_PROJECT_IDS.has(proof.projectId);
+                        return (
+                          <button
+                            key={`${item.num}-${proof.projectId}-${proof.label}`}
+                            type="button"
+                            onClick={() => onLoadProjectInShowroom(proof.projectId)}
+                            className="inline-flex items-center gap-1.5 rounded-[5px] border border-line-strong bg-surface-alt/80 px-2.5 py-1 font-mono text-[11px] font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-accent-fg"
+                          >
+                            {isMobileApp && (
+                              <Smartphone
+                                className="h-3 w-3 shrink-0"
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span>{proof.label}</span>
+                            <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>

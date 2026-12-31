@@ -9,11 +9,11 @@ export interface StudioEnvBundle {
 
 /**
  * Generates a soft-edged photographic studio softbox luminance texture.
- * Using a subtle falloff at the panel edges prevents jagged pixel reflections
- * on mirror-polished liquid chrome (`roughness: 0.04–0.10`) while preserving
- * crisp architectural highlight ribbons.
+ * A feathered perimeter eliminates harsh jagged reflections on mirror-polished
+ * liquid mercury & brushed titanium (`roughness: 0.05–0.22`) while preserving
+ * crisp Apple-Keynote architectural highlight ribbons.
  */
-function createSoftboxAlphaTexture(edgeSoftness = 0.14): THREE.CanvasTexture {
+function createSoftboxAlphaTexture(edgeSoftness = 0.16): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -27,7 +27,6 @@ function createSoftboxAlphaTexture(edgeSoftness = 0.14): THREE.CanvasTexture {
     const pad = Math.round(size * edgeSoftness);
     const inner = size - pad * 2;
 
-    // Draw crisp white studio diffuser core with slight feathered perimeter
     const gradH = ctx.createLinearGradient(0, 0, size, 0);
     gradH.addColorStop(0, "rgba(255,255,255,0)");
     gradH.addColorStop(edgeSoftness, "rgba(255,255,255,1)");
@@ -37,7 +36,6 @@ function createSoftboxAlphaTexture(edgeSoftness = 0.14): THREE.CanvasTexture {
     ctx.fillStyle = gradH;
     ctx.fillRect(0, pad, size, inner);
 
-    // Multiply vertical feather using destination-in
     ctx.globalCompositeOperation = "destination-in";
     const gradV = ctx.createLinearGradient(0, 0, 0, size);
     gradV.addColorStop(0, "rgba(255,255,255,0)");
@@ -55,6 +53,49 @@ function createSoftboxAlphaTexture(edgeSoftness = 0.14): THREE.CanvasTexture {
   return texture;
 }
 
+/**
+ * Generates a vertical cyclorama light-tent dome gradient so metallic surfaces
+ * never fall into flat pitch-black voids. Even in Dark Mode, the studio tent
+ * reflects rich satin silver/platinum gradients separated by crisp dark studio
+ * flags — exactly like real Apple Keynote product photography.
+ */
+function createCycloramaDomeTexture(theme: ThemeMode): THREE.CanvasTexture {
+  const w = 64;
+  const h = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    if (theme === "dark") {
+      // Bright silver-ice overhead canopy -> sculpted slate horizon -> lifted floor bounce
+      grad.addColorStop(0.0, "#C7D3E6");
+      grad.addColorStop(0.22, "#8D9CB3");
+      grad.addColorStop(0.45, "#4E5B70");
+      grad.addColorStop(0.56, "#1E2532");
+      grad.addColorStop(0.68, "#475469");
+      grad.addColorStop(0.86, "#6D7B91");
+      grad.addColorStop(1.0, "#8B99B0");
+    } else {
+      // Crisp Gallery White cyclorama dome with subtle architectural mid-band
+      grad.addColorStop(0.0, "#FFFFFF");
+      grad.addColorStop(0.28, "#E5EAF2");
+      grad.addColorStop(0.5, "#B5BFCE");
+      grad.addColorStop(0.62, "#CFD6E2");
+      grad.addColorStop(1.0, "#E7ECF4");
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 interface LightPanelSpec {
   size: [number, number];
   pos: [number, number, number];
@@ -65,16 +106,17 @@ interface LightPanelSpec {
 }
 
 /**
- * Builds a high-contrast Apple / Unseen-Studio photographic lightbox scene
- * and bakes it into a PMREM cubemap texture.
+ * Builds a high-contrast Apple Keynote / luxury watchmaking photographic
+ * cyclorama lightbox scene and bakes it into a PMREM environment cubemap.
  *
- * Dark mode: pitch-black photographic enclosure (`#020204`) with razor-sharp
- * pure-white & cool-silver softbox strips for mirror-polished obsidian chrome.
+ * Dark mode: luminous silver-ice cyclorama dome with massive pure-white
+ * softboxes, warm-platinum fill scrims, and strategic charcoal negative-fill
+ * reflection bands so metallic surfaces gleam as satin liquid platinum
+ * (`#E8EEF7`) against `#060608` Obsidian — never pitch-black blobs.
  *
- * Light mode: crisp Gallery White studio (`#DCE0E8`) paired with deliberate
- * dark charcoal negative-fill flags (`#0B0D12`) and bright white overhead
- * lightboxes so metallic chrome reflects bold dark-to-bright ribbons instead
- * of washing out to flat gray.
+ * Light mode: crisp Gallery White studio paired with bold dark charcoal
+ * negative-fill flags (`#0B0E16`) so liquid mercury and brushed titanium
+ * retain sculptural dark-to-bright metallic contrast on `#FAFAFA`.
  */
 function bakeLightboxScene(
   pmrem: THREE.PMREMGenerator,
@@ -84,20 +126,23 @@ function bakeLightboxScene(
   const envScene = new THREE.Scene();
   const isDark = theme === "dark";
 
-  envScene.background = new THREE.Color(isDark ? "#020204" : "#CDD2DC");
+  envScene.background = new THREE.Color(isDark ? "#455063" : "#DCE2EC");
 
   const tempGeos: THREE.BufferGeometry[] = [];
   const tempMats: THREE.Material[] = [];
+  const tempTex: THREE.Texture[] = [];
 
-  // Enclosure studio shell for predictable ambient bounce
-  const roomGeo = new THREE.BoxGeometry(36, 26, 36);
-  const roomMat = new THREE.MeshBasicMaterial({
-    color: isDark ? "#030306" : "#C4C9D4",
+  // Smooth photographic cyclorama dome shell
+  const domeTex = createCycloramaDomeTexture(theme);
+  tempTex.push(domeTex);
+  const domeGeo = new THREE.SphereGeometry(24, 32, 24);
+  const domeMat = new THREE.MeshBasicMaterial({
+    map: domeTex,
     side: THREE.BackSide,
   });
-  tempGeos.push(roomGeo);
-  tempMats.push(roomMat);
-  envScene.add(new THREE.Mesh(roomGeo, roomMat));
+  tempGeos.push(domeGeo);
+  tempMats.push(domeMat);
+  envScene.add(new THREE.Mesh(domeGeo, domeMat));
 
   const addPanel = (spec: LightPanelSpec) => {
     const geo = new THREE.PlaneGeometry(spec.size[0], spec.size[1]);
@@ -118,158 +163,190 @@ function bakeLightboxScene(
   };
 
   if (isDark) {
-    // 1. Hero overhead longitudinal softbox ribbon (creates continuous liquid-chrome highlight line)
+    // 1. Massive overhead longitudinal white cyclorama softbox (primary specular crown)
     addPanel({
-      size: [18, 2.2],
-      pos: [0, 10.5, 1.5],
+      size: [22, 9.5],
+      pos: [0, 12.2, 2.0],
+      lookAt: [0, 0, 0],
+      color: "#FFFFFF",
+      intensity: 4.8,
+      soft: true,
+    });
+
+    // 2. Wide front-left Apple-Keynote architectural key softbox (illuminates titanium chassis faces)
+    addPanel({
+      size: [12.5, 13.5],
+      pos: [-11.5, 3.8, 9.5],
+      lookAt: [0, 0, 0],
+      color: "#F4F8FF",
+      intensity: 4.2,
+      soft: true,
+    });
+
+    // 3. Front-right cool ice-silver fill scrim (sculpts right edges & flanking trio phones)
+    addPanel({
+      size: [10.5, 12.0],
+      pos: [11.5, 2.4, 8.8],
+      lookAt: [0, 0, 0],
+      color: "#DCEBFF",
+      intensity: 3.1,
+      soft: true,
+    });
+
+    // 4. Knife-edge pure-white right-rear rim strip (razor specular outline)
+    addPanel({
+      size: [2.6, 16.0],
+      pos: [13.5, 2.2, -5.0],
       lookAt: [0, 0, 0],
       color: "#FFFFFF",
       intensity: 6.8,
       soft: true,
     });
 
-    // 2. Primary key left-front architectural softbox
+    // 5. Rear-left subtle warm-silver architectural fill (gives titanium refined aerospace warmth)
     addPanel({
-      size: [6.4, 9.2],
-      pos: [-11.5, 3.2, 8.2],
+      size: [8.5, 13.0],
+      pos: [-11.0, 2.5, -10.0],
       lookAt: [0, 0, 0],
-      color: "#F8FAFC",
-      intensity: 4.8,
+      color: "#F6F1E9",
+      intensity: 3.0,
       soft: true,
     });
 
-    // 3. Knife-edge cool-silver right rim strip (carves specular edge on dark obsidian)
+    // 6. Bright overhead-front catchlight bar (creates mirror reflection ribbon on curved liquid mercury)
     addPanel({
-      size: [1.4, 13.5],
-      pos: [12.5, 2.0, -3.5],
-      lookAt: [0, 0, 0],
-      color: "#E8F0FF",
-      intensity: 7.4,
-      soft: true,
-    });
-
-    // 4. Secondary diagonal upper-right catchlight
-    addPanel({
-      size: [5.5, 2.4],
-      pos: [8.5, 8.5, 6.0],
+      size: [16.0, 2.4],
+      pos: [0, 8.6, 10.2],
       lookAt: [0, 0, 0],
       color: "#FFFFFF",
-      intensity: 4.2,
+      intensity: 5.4,
       soft: true,
     });
 
-    // 5. Rear-left silhouette strip for rear-view chrome definition
+    // 7. Lower-front satin silver studio bounce floor card (keeps keyboard decks & chamfers gleaming)
     addPanel({
-      size: [2.2, 11.5],
-      pos: [-9.0, 1.0, -11.0],
+      size: [20.0, 7.5],
+      pos: [0, -10.2, 5.5],
       lookAt: [0, 0, 0],
-      color: "#DCE4F2",
-      intensity: 5.0,
+      color: "#CBD5E1",
+      intensity: 2.35,
       soft: true,
     });
 
-    // 6. Subtle cool-titanium floor bounce ribbon so undersides have sculptural metallic volume
+    // 8. Crisp silver-ice horizon wire across rear wall
     addPanel({
-      size: [18, 5.2],
-      pos: [0, -9.8, 4.2],
+      size: [24.0, 1.05],
+      pos: [0, 0.8, -14.5],
       lookAt: [0, 0, 0],
-      color: "#94A3B8",
-      intensity: 1.95,
-      soft: true,
+      color: "#E8F1FF",
+      intensity: 4.4,
+      soft: false,
     });
 
-    // 7. Mid-tone architectural slate side fill so dark liquid chrome reads as polished titanium, not void
+    // 9. Intentional high-contrast charcoal negative-fill reflection strips
+    //    These carve razor-crisp dark contour ribbons inside bright liquid platinum!
     addPanel({
-      size: [10, 12],
-      pos: [-13.5, -1.5, -2.0],
+      size: [4.2, 13.0],
+      pos: [6.8, -0.4, 12.2],
       lookAt: [0, 0, 0],
-      color: "#525C70",
-      intensity: 1.35,
-      soft: true,
+      color: "#0A0D14",
+      intensity: 1.0,
+      soft: false,
     });
-
-    // 8. Crisp thin horizon reflection wire across back wall
     addPanel({
-      size: [22, 0.55],
-      pos: [0, 0.4, -14.2],
+      size: [16.0, 2.6],
+      pos: [-2.0, -3.2, -13.6],
       lookAt: [0, 0, 0],
-      color: "#E2E8F0",
-      intensity: 3.6,
+      color: "#0C1018",
+      intensity: 1.0,
+      soft: false,
+    });
+    addPanel({
+      size: [3.2, 12.0],
+      pos: [-13.8, -0.8, 1.5],
+      lookAt: [0, 0, 0],
+      color: "#0E131D",
+      intensity: 1.0,
       soft: false,
     });
   } else {
-    // LIGHT MODE — Gallery White Studio with High-Contrast Negative-Fill Flags
-    // Bright pure-white overhead lightbox
+    // LIGHT MODE — Gallery White Studio with High-Contrast Sculptural Negative-Fill Flags
     addPanel({
-      size: [19, 3.2],
-      pos: [0, 10.6, 1.2],
+      size: [20, 6.5],
+      pos: [0, 11.4, 1.5],
       lookAt: [0, 0, 0],
       color: "#FFFFFF",
-      intensity: 4.6,
+      intensity: 4.5,
       soft: true,
     });
 
-    // Key left-front bright diffuser
     addPanel({
-      size: [7.5, 9.6],
-      pos: [-11.5, 3.4, 7.5],
+      size: [9.5, 11.0],
+      pos: [-11.5, 3.6, 8.0],
       lookAt: [0, 0, 0],
       color: "#FFFFFF",
       intensity: 4.2,
       soft: true,
     });
 
-    // Crisp right specular highlight strip
     addPanel({
-      size: [1.8, 13.0],
-      pos: [12.0, 2.2, -2.5],
+      size: [2.6, 14.0],
+      pos: [12.4, 2.2, -2.8],
       lookAt: [0, 0, 0],
       color: "#FFFFFF",
-      intensity: 5.2,
+      intensity: 5.4,
       soft: true,
     });
 
-    // Negative-fill obsidian photography flags (essential so chrome stays sculptural in light mode!)
+    // Bold obsidian studio photography flags so chrome & liquid mercury pop sharply on #FAFAFA
     addPanel({
-      size: [8.5, 11.5],
-      pos: [9.5, -0.5, 8.5],
+      size: [8.8, 12.0],
+      pos: [9.2, -0.4, 8.8],
       lookAt: [0, 0, 0],
-      color: "#090A0E",
+      color: "#090B11",
       intensity: 1.0,
       soft: false,
     });
     addPanel({
-      size: [12.0, 7.5],
-      pos: [-7.5, -2.5, -10.5],
+      size: [12.5, 8.0],
+      pos: [-7.8, -2.2, -10.5],
       lookAt: [0, 0, 0],
-      color: "#0E1016",
+      color: "#0D111A",
       intensity: 1.0,
       soft: false,
     });
     addPanel({
-      size: [18.0, 2.8],
-      pos: [0, 3.2, -13.8],
+      size: [19.0, 3.4],
+      pos: [0, 3.4, -13.6],
       lookAt: [0, 0, 0],
-      color: "#11131A",
+      color: "#111622",
+      intensity: 1.0,
+      soft: false,
+    });
+    addPanel({
+      size: [4.2, 11.0],
+      pos: [-12.8, 0.2, -1.5],
+      lookAt: [0, 0, 0],
+      color: "#141926",
       intensity: 1.0,
       soft: false,
     });
 
-    // Floor soft architectural bounce
     addPanel({
       size: [18, 9],
-      pos: [0, -10.0, 0],
+      pos: [0, -10.2, 0],
       lookAt: [0, 0, 0],
-      color: "#E2E5EC",
-      intensity: 1.25,
+      color: "#E4E8F0",
+      intensity: 1.3,
       soft: true,
     });
   }
 
-  const target = pmrem.fromScene(envScene, 0.025);
+  const target = pmrem.fromScene(envScene, 0.024);
 
   for (const geo of tempGeos) geo.dispose();
   for (const mat of tempMats) mat.dispose();
+  for (const tex of tempTex) tex.dispose();
 
   return target;
 }

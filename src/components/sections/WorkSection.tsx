@@ -44,10 +44,11 @@ const FILTER_TABS: ReadonlyArray<{
 
 function RigIcon({ mode, className }: { mode: DeviceRigMode; className?: string }) {
   switch (mode) {
-    case "dual-laptop-phone":
-      return <Layers className={className} strokeWidth={1.65} aria-hidden="true" />;
+    case "phone-trio":
     case "phone":
       return <Smartphone className={className} strokeWidth={1.65} aria-hidden="true" />;
+    case "dual-laptop-phone":
+      return <Layers className={className} strokeWidth={1.65} aria-hidden="true" />;
     case "audio-hardware":
       return <Sliders className={className} strokeWidth={1.65} aria-hidden="true" />;
     case "laptop":
@@ -79,7 +80,7 @@ export function WorkSection({
 
   // Resolve switchable screens for the active hardware rig
   const switchableScreens =
-    activeProject.rigMode === "dual-laptop-phone"
+    activeProject.rigMode === "phone-trio" || activeProject.rigMode === "dual-laptop-phone"
       ? activeProject.phoneImages ?? []
       : activeProject.rigMode === "phone"
         ? activeProject.phoneImages ?? activeProject.images
@@ -103,10 +104,15 @@ export function WorkSection({
       ? switchableScreens[activeScreenIdx]
       : undefined;
 
+  const phoneTrioImages =
+    activeProject.rigMode === "phone-trio" ? activeProject.phoneImages : undefined;
+
   const activeCaption =
-    activeProject.rigMode === "dual-laptop-phone"
-      ? phoneImage?.caption ?? activeProject.laptopImage?.caption
-      : laptopImage?.caption ?? phoneImage?.caption;
+    activeProject.rigMode === "phone-trio"
+      ? switchableScreens[activeScreenIdx]?.caption
+      : activeProject.rigMode === "dual-laptop-phone"
+        ? phoneImage?.caption ?? activeProject.laptopImage?.caption
+        : laptopImage?.caption ?? phoneImage?.caption;
 
   const isDetailsOpen = Boolean(expandedDetails[activeProject.id]);
   const detailsId = `showroom-details-${activeProject.id}`;
@@ -115,7 +121,7 @@ export function WorkSection({
     setScreenIndexByProject((prev) => ({ ...prev, [activeProject.id]: idx }));
   };
 
-  // For dual rig (Pawik), images[] is [...phoneImages, laptopImage], so activeScreenIdx aligns with phone screen
+  // For phone-trio & dual rig (Pawik), images[] is [...phoneImages, laptopImage], so activeScreenIdx aligns with phone screen
   const activeFullscreenIndex =
     activeProject.images.length > 0
       ? Math.min(activeScreenIdx, activeProject.images.length - 1)
@@ -235,6 +241,13 @@ export function WorkSection({
                   projectTitle={activeProject.title}
                   laptopImage={laptopImage}
                   phoneImage={phoneImage}
+                  phoneTrioImages={phoneTrioImages}
+                  activePhoneIndex={
+                    activeProject.rigMode === "phone-trio" ? activeScreenIdx : undefined
+                  }
+                  onSelectPhoneIndex={
+                    activeProject.rigMode === "phone-trio" ? handleSelectScreen : undefined
+                  }
                   brandIcon={activeProject.brandIcon}
                   onInspectFullscreen={() =>
                     onInspectProject(activeProject, activeFullscreenIndex)
@@ -244,7 +257,63 @@ export function WorkSection({
 
                 {/* Live Screen Switcher Bar & Caption */}
                 <div className="mt-4 rounded-xl border border-line-subtle bg-surface-alt/70 p-3.5 sm:p-4">
-                  {activeProject.rigMode === "dual-laptop-phone" ? (
+                  {activeProject.rigMode === "phone-trio" ? (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink">
+                          <Smartphone className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
+                          <span>Click any 3D phone or drag 360°</span>
+                        </span>
+                        {activeProject.laptopImage && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onInspectProject(activeProject, activeProject.images.length - 1)
+                            }
+                            className="inline-flex items-center gap-1 font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink-secondary underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-accent"
+                          >
+                            <span>View Cloud Admin SPA in Lightbox</span>
+                            <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {switchableScreens.map((screen, idx) => {
+                          const selected = idx === activeScreenIdx;
+                          return (
+                            <button
+                              key={screen.src}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => handleSelectScreen(idx)}
+                              className={cn(
+                                "inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1.5 font-mono text-[11px] transition-colors",
+                                selected
+                                  ? "border-accent bg-accent font-medium text-accent-fg"
+                                  : "border-line-subtle bg-surface text-ink-secondary hover:border-line-strong hover:text-ink"
+                              )}
+                            >
+                              <span>{String(idx + 1).padStart(2, "0")}</span>
+                              <span>·</span>
+                              <span>{screen.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {activeCaption && (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs leading-relaxed text-ink-secondary">
+                            {activeCaption}
+                          </p>
+                          <span className="shrink-0 font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink-muted">
+                            {activeScreenIdx + 1} / {Math.max(switchableScreens.length, 1)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ) : activeProject.rigMode === "dual-laptop-phone" ? (
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink">
@@ -513,11 +582,15 @@ export function WorkSection({
               const previewImg =
                 project.rigMode === "dual-laptop-phone"
                   ? project.laptopImage
-                  : project.images[0];
+                  : project.rigMode === "phone-trio"
+                    ? project.phoneImages?.[0] ?? project.images[0]
+                    : project.images[0];
               const secondaryPhoneImg =
                 project.rigMode === "dual-laptop-phone"
                   ? project.phoneImages?.[0]
-                  : undefined;
+                  : project.rigMode === "phone-trio"
+                    ? project.phoneImages?.[1]
+                    : undefined;
 
               return (
                 <article
@@ -551,6 +624,44 @@ export function WorkSection({
                             </p>
                           </div>
                         </div>
+                      ) : project.rigMode === "phone-trio" && previewImg ? (
+                        <div
+                          className="relative flex h-full w-full items-end justify-center gap-3 px-4 pt-9 pb-2.5"
+                          style={{
+                            background:
+                              "radial-gradient(ellipse 75% 70% at 50% 62%, rgba(226,232,240,0.16) 0%, rgba(148,163,184,0.05) 48%, rgba(8,9,13,1) 100%)",
+                          }}
+                        >
+                          {/* Primary Android Phone Frame (Today & Coach Pawik) */}
+                          <div className="relative z-10 h-full overflow-hidden rounded-[14px] border-2 border-zinc-300/45 bg-[#050608] p-[3px] shadow-[0_12px_28px_rgba(0,0,0,0.75)]">
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute top-1 left-1/2 z-10 h-1 w-6 -translate-x-1/2 rounded-full bg-zinc-700/80"
+                            />
+                            <img
+                              src={previewImg.src}
+                              alt={`${project.title} — ${previewImg.label}`}
+                              loading="lazy"
+                              className="h-full w-auto rounded-[10px] object-contain"
+                            />
+                          </div>
+
+                          {/* Secondary Android Phone Frame (Strength Workout) */}
+                          {secondaryPhoneImg && (
+                            <div className="relative z-10 h-[94%] overflow-hidden rounded-[14px] border-2 border-zinc-400/35 bg-[#050608] p-[3px] shadow-[0_12px_28px_rgba(0,0,0,0.75)]">
+                              <div
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-1 left-1/2 z-10 h-1 w-6 -translate-x-1/2 rounded-full bg-zinc-700/80"
+                              />
+                              <img
+                                src={secondaryPhoneImg.src}
+                                alt={`${project.title} — ${secondaryPhoneImg.label}`}
+                                loading="lazy"
+                                className="h-full w-auto rounded-[10px] object-contain"
+                              />
+                            </div>
+                          )}
+                        </div>
                       ) : project.rigMode === "dual-laptop-phone" && previewImg ? (
                         <div className="relative flex h-full w-full items-center justify-center p-3">
                           <img
@@ -569,13 +680,21 @@ export function WorkSection({
                           )}
                         </div>
                       ) : project.rigMode === "phone" && previewImg ? (
-                        <div className="flex h-full w-full items-center justify-center p-3">
-                          <img
-                            src={previewImg.src}
-                            alt={`${project.title} — ${previewImg.label}`}
-                            loading="lazy"
-                            className="h-full w-auto rounded-[10px] border border-white/15 object-contain"
-                          />
+                        <div
+                          className="relative flex h-full w-full items-end justify-center px-4 pt-9 pb-2.5"
+                          style={{
+                            background:
+                              "radial-gradient(ellipse 68% 68% at 50% 62%, rgba(226,232,240,0.14) 0%, rgba(148,163,184,0.04) 48%, rgba(8,9,13,1) 100%)",
+                          }}
+                        >
+                          <div className="relative h-full overflow-hidden rounded-[14px] border-2 border-zinc-300/40 bg-[#050608] p-[3px] shadow-[0_12px_28px_rgba(0,0,0,0.75)]">
+                            <img
+                              src={previewImg.src}
+                              alt={`${project.title} — ${previewImg.label}`}
+                              loading="lazy"
+                              className="h-full w-auto rounded-[10px] object-contain"
+                            />
+                          </div>
                         </div>
                       ) : previewImg ? (
                         <img
