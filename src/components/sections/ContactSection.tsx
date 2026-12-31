@@ -98,11 +98,11 @@ export function ContactSection() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="border-t border-line-subtle/80 py-16 sm:py-24 lg:py-28"
+      className="border-t border-line-subtle/80 py-10 sm:py-12 lg:py-14"
     >
       <div className="mx-auto max-w-[1320px] px-4 sm:px-8 lg:px-12">
-        <div className="chrome-panel rounded-2xl p-6 sm:p-10 lg:p-12">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="chrome-panel rounded-2xl p-5 sm:p-7 lg:p-8">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
             {/* Left Column (5 cols): Direct Channels & Expectations */}
             <div className="min-w-0 lg:col-span-5">
               <p className="font-mono text-xs font-medium uppercase tracking-[0.09em] text-ink">
@@ -111,20 +111,20 @@ export function ContactSection() {
 
               <h2
                 id="contact-heading"
-                className="display-heading mt-3 font-display text-[clamp(2rem,3.4vw,2.9rem)] font-bold leading-[1.06] text-ink"
+                className="display-heading mt-2 font-display text-[clamp(2rem,3.4vw,2.9rem)] font-bold leading-[1.06] text-ink"
               >
                 Have a manual workflow to replace or a product to ship?
               </h2>
 
-              <p className="mt-4 max-w-[44ch] text-[15px] leading-[1.68] text-ink-secondary">
+              <p className="mt-3 max-w-[44ch] text-[15px] leading-[1.68] text-ink-secondary">
                 Share the operational problem you want to solve or the software you&apos;re
                 planning. You speak directly with me—no intermediaries—and I reply personally within
                 24 hours.
               </p>
 
               {/* Hairline Direct Contact List */}
-              <div className="mt-8 divide-y divide-line-subtle border-y border-line-subtle">
-                <div className="flex flex-wrap items-center justify-between gap-2 py-3.5">
+              <div className="mt-5 divide-y divide-line-subtle border-y border-line-subtle">
+                <div className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <Mail className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.65} aria-hidden="true" />
                     <a
@@ -153,7 +153,7 @@ export function ContactSection() {
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2.5 py-3.5">
+                <div className="flex items-center gap-2.5 py-3">
                   <Phone className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.65} aria-hidden="true" />
                   <a
                     href={`tel:${PROFILE_DATA.phone}`}
@@ -164,7 +164,7 @@ export function ContactSection() {
                   <span className="font-mono text-[11px] text-ink-muted">(SMS / Call / Viber)</span>
                 </div>
 
-                <div className="flex items-center gap-2.5 py-3.5">
+                <div className="flex items-center gap-2.5 py-3">
                   <MapPin className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.65} aria-hidden="true" />
                   <span className="text-[13.5px] text-ink-secondary">
                     {PROFILE_DATA.location} · Local &amp; Remote
@@ -173,7 +173,7 @@ export function ContactSection() {
               </div>
 
               {/* External Profile & Code Links */}
-              <div className="mt-6 flex flex-wrap items-center gap-4 font-mono text-xs uppercase tracking-[0.06em]">
+              <div className="mt-4 flex flex-wrap items-center gap-4 font-mono text-xs uppercase tracking-[0.06em]">
                 <a
                   href={PROFILE_DATA.github}
                   target="_blank"
@@ -205,7 +205,7 @@ export function ContactSection() {
             </div>
 
             {/* Right Column (7 cols): Accessible Structured Scoping Form */}
-            <form onSubmit={handleSubmit} noValidate className="min-w-0 space-y-5 lg:col-span-7">
+            <form onSubmit={handleSubmit} noValidate className="min-w-0 space-y-4 lg:col-span-7">
               {/* Project Type Radio Chips */}
               <fieldset>
                 <legend className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-muted">
@@ -252,7 +252,7 @@ export function ContactSection() {
               </fieldset>
 
               {/* Name & Email Row */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="inquiry-name"

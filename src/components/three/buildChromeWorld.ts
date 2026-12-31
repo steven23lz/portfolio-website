@@ -35,10 +35,18 @@ interface ShardSeed {
 
 const DARK_BG = new THREE.Color("#060608");
 const LIGHT_BG = new THREE.Color("#FAFAFA");
-const DARK_MERCURY_COLOR = new THREE.Color("#E6EDF6");
-const LIGHT_MERCURY_COLOR = new THREE.Color("#C2CCD9");
+const DARK_PORTRAIT_TINT = new THREE.Color("#ADA69F");
+const LIGHT_PORTRAIT_TINT = new THREE.Color("#BCB5AE");
+const DARK_MEDALLION_DISC = new THREE.Color("#141923");
+const LIGHT_MEDALLION_DISC = new THREE.Color("#D5DCE6");
 const DARK_TITANIUM_COLOR = new THREE.Color("#D8E0EB");
 const LIGHT_TITANIUM_COLOR = new THREE.Color("#7E899B");
+const DARK_TITANIUM_DIM = new THREE.Color("#151820");
+const LIGHT_TITANIUM_DIM = new THREE.Color("#E6EAF0");
+const DARK_SILVER_COLOR = new THREE.Color("#F1F5F9");
+const LIGHT_SILVER_COLOR = new THREE.Color("#9AA5B8");
+const DARK_SILVER_DIM = new THREE.Color("#191E28");
+const LIGHT_SILVER_DIM = new THREE.Color("#E4E9F0");
 const DARK_RIM_SILVER = new THREE.Color("#F8FAFC");
 const DARK_RIM_ICE = new THREE.Color("#BAE6FD");
 const LIGHT_RIM_SILVER = new THREE.Color("#FFFFFF");
@@ -89,6 +97,44 @@ function createStudioHaloTexture(): THREE.CanvasTexture {
     grad.addColorStop(1.0, "rgba(6, 6, 8, 0.0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates a subtle concentric brushed-metal radial studio backplate texture
+ * for the titanium medallion disc seated behind Steven's 3D sculpted portrait.
+ */
+function createMedallionBackplateTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    const cx = size / 2;
+    const cy = size / 2;
+    const grad = ctx.createRadialGradient(cx, cy * 0.92, size * 0.04, cx, cy, size * 0.5);
+    grad.addColorStop(0.0, "#F4F7FC");
+    grad.addColorStop(0.42, "#C8D2E0");
+    grad.addColorStop(0.76, "#7A8699");
+    grad.addColorStop(1.0, "#434C5C");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    // Ultra-fine machined concentric lathe grooves
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.045)";
+    ctx.lineWidth = 1;
+    for (let r = 18; r < size * 0.49; r += 6) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -189,7 +235,7 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
   let isDocumentVisible = typeof document !== "undefined" ? !document.hidden : true;
   let isDisposed = false;
 
-  // Tactile pointer parallax + cursor velocity physics
+  // Tactile pointer parallax + spring-damped 3D portrait gaze physics
   const targetPointer = new THREE.Vector2(0, 0);
   const smoothedPointer = new THREE.Vector2(0, 0);
   let hasLastPointer = false;
@@ -199,7 +245,10 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
   let spinImpulseY = 0;
   let spinAngleX = 0;
   let spinAngleY = 0;
-  let rippleEnergy = 0;
+  let gazeYaw = 0;
+  let gazePitch = 0;
+  let gazeYawVel = 0;
+  let gazePitchVel = 0;
 
   // ── WebGL Renderer ──
   const renderer = new THREE.WebGLRenderer({
@@ -317,97 +366,123 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
   haloMesh.position.set(0, 0.05, -2.4);
   scene.add(haloMesh);
 
-  // ── 1. Bespoke Organic Liquid-Mercury Polyhedron / Geodesic Fluid Core (NO TorusKnot!) ──
-  const mercuryUniforms = {
-    uTime: { value: 0 },
-    uMorphAmp: { value: 0.165 },
-    uScroll: { value: targetScroll },
-    uRippleEnergy: { value: 0 },
-    uFresnelStrength: { value: currentTheme === "dark" ? 0.82 : 0.24 },
+  // ── 1. Steven's True 3D Depth-Sculpted Portrait Relief + Brushed-Titanium Halo Medallion ──
+  const portraitGroup = new THREE.Group();
+  sculptureRoot.add(portraitGroup);
+
+  const portraitLoader = new THREE.TextureLoader();
+  const onPortraitTexLoaded = () => {
+    if (!isDisposed && (isReducedMotion || rafId === 0)) {
+      renderSingleFrame(0, true);
+    }
+  };
+
+  const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+
+  const portraitColorTex = portraitLoader.load(
+    "/assets/steven-portrait-color.png",
+    onPortraitTexLoaded
+  );
+  portraitColorTex.colorSpace = THREE.SRGBColorSpace;
+  portraitColorTex.anisotropy = maxAniso;
+  portraitColorTex.minFilter = THREE.LinearMipmapLinearFilter;
+  portraitColorTex.magFilter = THREE.LinearFilter;
+  portraitColorTex.wrapS = THREE.ClampToEdgeWrapping;
+  portraitColorTex.wrapT = THREE.ClampToEdgeWrapping;
+  disposablesTex.push(portraitColorTex);
+
+  const portraitDepthTex = portraitLoader.load(
+    "/assets/steven-portrait-depth.png",
+    onPortraitTexLoaded
+  );
+  portraitDepthTex.colorSpace = THREE.NoColorSpace;
+  portraitDepthTex.minFilter = THREE.LinearFilter;
+  portraitDepthTex.magFilter = THREE.LinearFilter;
+  portraitDepthTex.wrapS = THREE.ClampToEdgeWrapping;
+  portraitDepthTex.wrapT = THREE.ClampToEdgeWrapping;
+  disposablesTex.push(portraitDepthTex);
+
+  const PORTRAIT_PLANE_SIZE = 2.85;
+  const PORTRAIT_DISP_SCALE = 0.62;
+  const PORTRAIT_DISP_BIAS = -0.18;
+
+  const portraitUniforms = {
+    uFresnelStrength: { value: currentTheme === "dark" ? 0.30 : 0.12 },
     uRimSilverColor: {
       value: (currentTheme === "dark" ? DARK_RIM_SILVER : LIGHT_RIM_SILVER).clone(),
     },
     uRimIceColor: {
       value: (currentTheme === "dark" ? DARK_RIM_ICE : LIGHT_RIM_ICE).clone(),
     },
+    uPortraitDim: { value: 0.0 },
+    uPortraitKeyFill: { value: currentTheme === "dark" ? 0.03 : 0.02 },
   };
 
-  const mercuryCoreGeo = new THREE.IcosahedronGeometry(1.18, 28);
-  disposablesGeo.push(mercuryCoreGeo);
+  const portraitGeo = new THREE.PlaneGeometry(PORTRAIT_PLANE_SIZE, PORTRAIT_PLANE_SIZE, 128, 128);
+  disposablesGeo.push(portraitGeo);
 
-  const liquidMercuryMat = new THREE.MeshPhysicalMaterial({
-    color: (currentTheme === "dark" ? DARK_MERCURY_COLOR : LIGHT_MERCURY_COLOR).clone(),
-    metalness: 0.96,
-    roughness: 0.06,
-    iridescence: 0.85,
-    iridescenceIOR: 1.38,
-    iridescenceThicknessRange: [140, 420],
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.028,
-    envMapIntensity: currentTheme === "dark" ? 1.92 : 1.48,
+  const portraitMat = new THREE.MeshStandardMaterial({
+    color: (currentTheme === "dark" ? DARK_PORTRAIT_TINT : LIGHT_PORTRAIT_TINT).clone(),
+    map: portraitColorTex,
+    displacementMap: portraitDepthTex,
+    displacementScale: PORTRAIT_DISP_SCALE,
+    displacementBias: PORTRAIT_DISP_BIAS,
+    bumpMap: portraitDepthTex,
+    bumpScale: 0.024,
+    roughness: 0.78,
+    metalness: 0.0,
+    envMapIntensity: currentTheme === "dark" ? 0.10 : 0.08,
+    transparent: true,
+    opacity: 1.0,
+    alphaTest: 0.03,
+    depthWrite: true,
+    side: THREE.FrontSide,
   });
 
-  liquidMercuryMat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = mercuryUniforms.uTime;
-    shader.uniforms.uMorphAmp = mercuryUniforms.uMorphAmp;
-    shader.uniforms.uScroll = mercuryUniforms.uScroll;
-    shader.uniforms.uRippleEnergy = mercuryUniforms.uRippleEnergy;
-    shader.uniforms.uFresnelStrength = mercuryUniforms.uFresnelStrength;
-    shader.uniforms.uRimSilverColor = mercuryUniforms.uRimSilverColor;
-    shader.uniforms.uRimIceColor = mercuryUniforms.uRimIceColor;
+  portraitMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uFresnelStrength = portraitUniforms.uFresnelStrength;
+    shader.uniforms.uRimSilverColor = portraitUniforms.uRimSilverColor;
+    shader.uniforms.uRimIceColor = portraitUniforms.uRimIceColor;
+    shader.uniforms.uPortraitDim = portraitUniforms.uPortraitDim;
+    shader.uniforms.uPortraitKeyFill = portraitUniforms.uPortraitKeyFill;
 
     shader.vertexShader = shader.vertexShader.replace(
       "#include <common>",
       `#include <common>
-      uniform float uTime;
-      uniform float uMorphAmp;
-      uniform float uScroll;
-      uniform float uRippleEnergy;
-      varying float vMercuryCrest;
-
-      // Smooth multi-harmonic sculptural liquid-mercury displacement field
-      float mercuryField(vec3 p, float t) {
-        vec3 n = normalize(p);
-        float phase = uScroll * 4.2;
-
-        // Primary architectural tri-lobe fluid harmonic
-        float h1 = sin(n.x * 3.1 + t * 0.72 + phase) * cos(n.y * 2.9 - t * 0.58) * cos(n.z * 2.6 + t * 0.44);
-
-        // Secondary diagonal liquid-metal ribbon swell
-        float h2 = sin((n.x * 2.4 - n.y * 2.7 + n.z * 2.2) * 1.45 - t * 0.95) * 0.48;
-
-        // Tertiary sculptural crease wave + subtle cursor-velocity ripple
-        float h3 = cos(n.y * 5.2 + n.z * 4.4 + t * 1.25) * (0.22 + uRippleEnergy * 0.24);
-
-        // Soft equatorial facet tension so silhouette looks bespoke & sculpted
-        float h4 = sin(n.x * 4.6 - n.z * 4.1 - t * 0.85) * 0.16;
-
-        return (h1 * 0.62 + h2 * 0.42 + h3 + h4) * uMorphAmp;
-      }`
+      varying float vPortraitDepth;
+      varying vec2 vPortraitUv;`
     );
 
+    // Derive true 3D surface normals directly from the smooth depth map gradient so studio lighting
+    // and silver-ice Fresnel rim highlights physically sculpt Steven's nose, cheeks, hair & shoulders,
+    // while keeping vertex displacement strictly along +Z so facial UV alignment never pinches sideways!
     shader.vertexShader = shader.vertexShader.replace(
       "#include <beginnormal_vertex>",
       `#include <beginnormal_vertex>
+      vPortraitUv = uv;
+      #ifdef USE_DISPLACEMENTMAP
       {
-        float eps = 0.024;
-        float d0 = mercuryField(position, uTime);
-        float dx = mercuryField(position + vec3(eps, 0.0, 0.0), uTime);
-        float dy = mercuryField(position + vec3(0.0, eps, 0.0), uTime);
-        float dz = mercuryField(position + vec3(0.0, 0.0, eps), uTime);
-        vec3 grad = vec3(dx - d0, dy - d0, dz - d0) / eps;
-        vec3 nDir = normalize(position);
-        // Project gradient onto tangent plane for crisp, artifact-free physical reflections
-        vec3 tangentGrad = grad - nDir * dot(grad, nDir);
-        objectNormal = normalize(objectNormal - tangentGrad * 0.82);
-        vMercuryCrest = clamp(d0 / max(uMorphAmp, 0.001) * 0.5 + 0.5, 0.0, 1.0);
-      }`
+        float texel = 1.0 / 256.0;
+        float hC = texture2D(displacementMap, vDisplacementMapUv).x;
+        float hL = texture2D(displacementMap, clamp(vDisplacementMapUv - vec2(texel, 0.0), 0.0, 1.0)).x;
+        float hR = texture2D(displacementMap, clamp(vDisplacementMapUv + vec2(texel, 0.0), 0.0, 1.0)).x;
+        float hD = texture2D(displacementMap, clamp(vDisplacementMapUv - vec2(0.0, texel), 0.0, 1.0)).x;
+        float hU = texture2D(displacementMap, clamp(vDisplacementMapUv + vec2(0.0, texel), 0.0, 1.0)).x;
+        float dx = (hR - hL) * displacementScale / (2.0 * texel * ${PORTRAIT_PLANE_SIZE.toFixed(2)});
+        float dy = (hU - hD) * displacementScale / (2.0 * texel * ${PORTRAIT_PLANE_SIZE.toFixed(2)});
+        objectNormal = normalize(vec3(-dx * 1.52, -dy * 1.52, 1.0));
+        vPortraitDepth = hC;
+      }
+      #else
+        vPortraitDepth = 0.0;
+      #endif`
     );
 
     shader.vertexShader = shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      `#include <begin_vertex>
-      transformed += normalize(position) * mercuryField(position, uTime);`
+      "#include <displacementmap_vertex>",
+      `#ifdef USE_DISPLACEMENTMAP
+        transformed.z += texture2D( displacementMap, vDisplacementMapUv ).x * displacementScale + displacementBias;
+      #endif`
     );
 
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -416,27 +491,42 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
       uniform float uFresnelStrength;
       uniform vec3 uRimSilverColor;
       uniform vec3 uRimIceColor;
-      varying float vMercuryCrest;`
+      uniform float uPortraitDim;
+      uniform float uPortraitKeyFill;
+      varying float vPortraitDepth;
+      varying vec2 vPortraitUv;`
     );
 
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `{
+        // Gentle shadow-floor fill so dark hair & eye details stay legible without washing out skin tone
+        vec3 portraitFill = diffuseColor.rgb * uPortraitKeyFill * (0.75 + vPortraitDepth * 0.25);
+        outgoingLight += portraitFill;
+
+        // Tight silver-ice Fresnel rim-light hugging ONLY Steven's outer 3D hair, cheek & shoulder silhouette
         float ndotv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
-        float fresnelRim = pow(1.0 - ndotv, 2.35);
-        vec3 rimColor = mix(uRimIceColor, uRimSilverColor, smoothstep(0.28, 0.88, fresnelRim));
-        outgoingLight += rimColor * fresnelRim * uFresnelStrength * (0.78 + vMercuryCrest * 0.48);
+        float geomFresnel = pow(1.0 - ndotv, 4.0);
+        float edgeGlow = smoothstep(0.88, 0.22, diffuseColor.a) * 0.32;
+        float rimFactor = clamp(geomFresnel + edgeGlow, 0.0, 1.0) * smoothstep(0.05, 0.30, diffuseColor.a);
+        vec3 rimColor = mix(uRimIceColor, uRimSilverColor, smoothstep(0.30, 0.88, rimFactor));
+        outgoingLight += rimColor * rimFactor * uFresnelStrength * (0.72 + vPortraitDepth * 0.38);
+
+        // Deep ambient presence dim behind scrolled sections past Hero
+        outgoingLight *= (1.0 - uPortraitDim * 0.84);
       }
       #include <opaque_fragment>`
     );
   };
-  liquidMercuryMat.customProgramCacheKey = () => "v2-liquid-mercury-geodesic-core";
-  disposablesMat.push(liquidMercuryMat);
+  portraitMat.customProgramCacheKey = () => "v3-steven-3d-portrait-relief";
+  disposablesMat.push(portraitMat);
 
-  const mercuryCoreMesh = new THREE.Mesh(mercuryCoreGeo, liquidMercuryMat);
-  sculptureRoot.add(mercuryCoreMesh);
+  const portraitMesh = new THREE.Mesh(portraitGeo, portraitMat);
+  portraitMesh.position.set(0, 0.04, 0.0);
+  portraitMesh.renderOrder = 3;
+  portraitGroup.add(portraitMesh);
 
-  // ── 2. Architectural Precision Cage: 3 Bright Brushed-Titanium Gyroscopic Rings + Ticks ──
+  // ── 2. Architectural Precision Cage: Brushed-Titanium Halo Medallion + 3 Gyroscopic Rings ──
   const ringsRoot = new THREE.Group();
   sculptureRoot.add(ringsRoot);
 
@@ -461,6 +551,60 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
   disposablesMat.push(mirrorSilverMat);
 
   const dummy = new THREE.Object3D();
+
+  // Sculpted Brushed-Titanium Halo Medallion Frame & Recessed Studio Backplate Disc (z = -0.35)
+  const medallionGroup = new THREE.Group();
+  medallionGroup.position.set(0, 0.0, -0.35);
+  portraitGroup.add(medallionGroup);
+
+  const medallionTex = createMedallionBackplateTexture();
+  disposablesTex.push(medallionTex);
+
+  const medallionDiscGeo = new THREE.CircleGeometry(1.36, 96);
+  disposablesGeo.push(medallionDiscGeo);
+  const medallionDiscMat = new THREE.MeshStandardMaterial({
+    color: (currentTheme === "dark" ? DARK_MEDALLION_DISC : LIGHT_MEDALLION_DISC).clone(),
+    map: medallionTex,
+    metalness: 0.72,
+    roughness: 0.34,
+    envMapIntensity: currentTheme === "dark" ? 1.1 : 0.95,
+    transparent: true,
+    opacity: currentTheme === "dark" ? 0.86 : 0.82,
+    side: THREE.DoubleSide,
+  });
+  disposablesMat.push(medallionDiscMat);
+  const medallionDiscMesh = new THREE.Mesh(medallionDiscGeo, medallionDiscMat);
+  medallionDiscMesh.position.z = -0.025;
+  medallionDiscMesh.renderOrder = 1;
+  medallionGroup.add(medallionDiscMesh);
+
+  const medallionBezelGeo = new THREE.TorusGeometry(1.38, 0.036, 20, 128);
+  medallionBezelGeo.scale(1, 1, 0.65);
+  disposablesGeo.push(medallionBezelGeo);
+  medallionGroup.add(new THREE.Mesh(medallionBezelGeo, brushedTitaniumMat));
+
+  const medallionChamferGeo = new THREE.TorusGeometry(1.305, 0.011, 12, 128);
+  disposablesGeo.push(medallionChamferGeo);
+  const medallionChamferMesh = new THREE.Mesh(medallionChamferGeo, mirrorSilverMat);
+  medallionChamferMesh.position.z = 0.018;
+  medallionGroup.add(medallionChamferMesh);
+
+  // 24 subtle precision index markers around the titanium medallion bezel
+  const medallionTickCount = 24;
+  const medallionTickGeo = new THREE.BoxGeometry(0.014, 0.068, 0.028);
+  disposablesGeo.push(medallionTickGeo);
+  const medallionTicks = new THREE.InstancedMesh(medallionTickGeo, mirrorSilverMat, medallionTickCount);
+  for (let i = 0; i < medallionTickCount; i++) {
+    const a = (i / medallionTickCount) * Math.PI * 2;
+    const isCardinal = i % 6 === 0;
+    dummy.position.set(Math.cos(a) * 1.38, Math.sin(a) * 1.38, 0.02);
+    dummy.rotation.set(0, 0, a + Math.PI / 2);
+    dummy.scale.set(isCardinal ? 1.55 : 0.9, isCardinal ? 1.45 : 0.85, 1.0);
+    dummy.updateMatrix();
+    medallionTicks.setMatrixAt(i, dummy.matrix);
+  }
+  medallionTicks.instanceMatrix.needsUpdate = true;
+  medallionGroup.add(medallionTicks);
 
   // Ring A — Outer Beveled Precision Ring + 60 Instanced Machined Radial Tick Marks
   const outerRingGroup = new THREE.Group();
@@ -524,21 +668,21 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
   strutInstanced.instanceMatrix.needsUpdate = true;
   midRingGroup.add(strutInstanced);
 
-  // Ring C — Inner Counter-Rotating Calibration Ring + 4 Sculpted Caliper Lugs
+  // Ring C — Inner Counter-Rotating Calibration Ring + 4 Sculpted Caliper Lugs (r = 1.72, clears portrait cleanly)
   const innerRingGroup = new THREE.Group();
-  innerRingGroup.rotation.set(0.84, -0.36, 0.52);
+  innerRingGroup.rotation.set(0.24, -0.22, 0.36);
   ringsRoot.add(innerRingGroup);
 
-  const innerRingGeo = new THREE.TorusGeometry(1.66, 0.022, 16, 112);
+  const innerRingGeo = new THREE.TorusGeometry(1.72, 0.021, 16, 112);
   disposablesGeo.push(innerRingGeo);
   innerRingGroup.add(new THREE.Mesh(innerRingGeo, brushedTitaniumMat));
 
-  const lugGeo = new THREE.BoxGeometry(0.15, 0.06, 0.085);
+  const lugGeo = new THREE.BoxGeometry(0.15, 0.056, 0.082);
   disposablesGeo.push(lugGeo);
   const lugInstanced = new THREE.InstancedMesh(lugGeo, mirrorSilverMat, 4);
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2;
-    dummy.position.set(Math.cos(a) * 1.66, Math.sin(a) * 1.66, 0);
+    dummy.position.set(Math.cos(a) * 1.72, Math.sin(a) * 1.72, 0);
     dummy.rotation.set(0, 0, a);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
@@ -593,8 +737,8 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
   crystalLensA.rotation.set(0.28, -0.58, 0.22);
   sculptureRoot.add(crystalLensA);
 
-  const crystalLensB = buildCrystalLens(0.56);
-  crystalLensB.position.set(-1.68, -0.84, 0.92);
+  const crystalLensB = buildCrystalLens(0.48);
+  crystalLensB.position.set(-1.58, -1.32, 0.34);
   crystalLensB.rotation.set(-0.34, 0.62, -0.25);
   sculptureRoot.add(crystalLensB);
 
@@ -664,8 +808,10 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
   const camLookScratch = new THREE.Vector3();
   const haloDirScratch = new THREE.Vector3();
   const targetBgScratch = new THREE.Color();
-  const targetMercuryScratch = new THREE.Color();
+  const targetPortraitScratch = new THREE.Color();
+  const targetMedallionScratch = new THREE.Color();
   const targetTitaniumScratch = new THREE.Color();
+  const targetSilverScratch = new THREE.Color();
   const targetLensScratch = new THREE.Color();
   const targetGridScratch = new THREE.Color();
 
@@ -732,24 +878,49 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
     if (!isReducedMotion) {
       elapsedSeconds += dt;
 
-      // Spring-damped cursor velocity rotational physics
-      spinAngleY += spinImpulseY * dt * 2.2;
-      spinAngleX += spinImpulseX * dt * 1.6;
+      // Spring-damped cursor velocity physics for orbital rings
+      spinAngleY += spinImpulseY * dt * 2.0;
+      spinAngleX += spinImpulseX * dt * 1.4;
       const velDecay = Math.pow(0.06, dt);
       spinImpulseX *= velDecay;
       spinImpulseY *= velDecay;
-      rippleEnergy *= Math.pow(0.12, dt);
-      // Gentle elastic spring-back on extra pitch angle
+      // Gentle elastic spring-back on extra ring pitch angle
       spinAngleX *= Math.pow(0.45, dt);
+
+      // Spring-damped 3D gaze parallax for Steven's sculpted portrait (±16° yaw, ±10° pitch)
+      const MAX_YAW = THREE.MathUtils.degToRad(16);
+      const MAX_PITCH = THREE.MathUtils.degToRad(10);
+      const targetYaw = THREE.MathUtils.clamp(
+        smoothedPointer.x * MAX_YAW + Math.sin(elapsedSeconds * 0.52) * 0.045,
+        -MAX_YAW,
+        MAX_YAW
+      );
+      const targetPitch = THREE.MathUtils.clamp(
+        -smoothedPointer.y * MAX_PITCH + Math.cos(elapsedSeconds * 0.44) * 0.028,
+        -MAX_PITCH,
+        MAX_PITCH
+      );
+
+      const springK = 36.0;
+      const springDamp = 9.2;
+      gazeYawVel += ((targetYaw - gazeYaw) * springK - gazeYawVel * springDamp) * dt;
+      gazePitchVel += ((targetPitch - gazePitch) * springK - gazePitchVel * springDamp) * dt;
+      gazeYaw = THREE.MathUtils.clamp(gazeYaw + gazeYawVel * dt, -MAX_YAW, MAX_YAW);
+      gazePitch = THREE.MathUtils.clamp(gazePitch + gazePitchVel * dt, -MAX_PITCH, MAX_PITCH);
+    } else if (snap) {
+      gazeYaw = 0;
+      gazePitch = 0;
+      gazeYawVel = 0;
+      gazePitchVel = 0;
     }
 
-    // Smooth ambient presence dim across all scrolled content sections past Hero (0.10+)
-    // so the gleaming Liquid-Mercury core stays 100% vivid on Hero (0..0.08) while receding
-    // cleanly behind Solutions, Work, Credentials, and Contact typography.
+    // Early, deep ambient presence dim across all scrolled sections past Hero (0.05..0.14)
+    // so Steven's 3D portrait + gleaming titanium rings stay 100% vivid on Hero while receding
+    // effortlessly behind Solutions, Work, Credentials, and Contact typography.
     const enterWorkDim = smoothstep(0.42, 0.56, smoothedScroll);
     const exitWorkDim = 1 - smoothstep(0.74, 0.88, smoothedScroll);
     const workDimFactor = enterWorkDim * exitWorkDim;
-    const postHeroAmbientDim = smoothstep(0.1, 0.24, smoothedScroll) * 0.82;
+    const postHeroAmbientDim = smoothstep(0.05, 0.14, smoothedScroll) * 0.96;
     const aspect = camera.aspect;
     const mobileFactor = aspect < 0.9 ? smoothstep(0.9, 0.45, aspect) : 0;
     const heroMobileSoften = mobileFactor * (1 - smoothstep(0.18, 0.34, smoothedScroll)) * 0.34;
@@ -762,123 +933,78 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
     fog.color.copy(bgColor);
 
     const baseFogDensity = isDark ? 0.036 : 0.032;
-    const targetFogDensity = baseFogDensity + dimFactor * (isDark ? 0.052 : 0.032);
+    const targetFogDensity = baseFogDensity + dimFactor * (isDark ? 0.072 : 0.048);
     fog.density += (targetFogDensity - fog.density) * themeLerp;
 
-    const targetExposure = (isDark ? 1.24 : 1.06) * (1 - dimFactor * (isDark ? 0.28 : 0.14));
+    const targetExposure = (isDark ? 1.18 : 1.04) * (1 - dimFactor * (isDark ? 0.36 : 0.18));
     renderer.toneMappingExposure += (targetExposure - renderer.toneMappingExposure) * themeLerp;
 
-    targetMercuryScratch.copy(isDark ? DARK_MERCURY_COLOR : LIGHT_MERCURY_COLOR);
-    liquidMercuryMat.color.lerp(targetMercuryScratch, themeLerp);
-    liquidMercuryMat.envMapIntensity =
-      (isDark ? 1.92 : 1.48) * (1 - dimFactor * (isDark ? 0.64 : 0.38));
+    targetPortraitScratch.copy(isDark ? DARK_PORTRAIT_TINT : LIGHT_PORTRAIT_TINT);
+    portraitMat.color.lerp(targetPortraitScratch, themeLerp);
+    portraitMat.envMapIntensity =
+      (isDark ? 0.10 : 0.08) * (1 - dimFactor * 0.82);
+    // Fade portrait cleanly down to ~0.03 behind scrolled sections so Work/Solutions text has crisp contrast
+    portraitMat.opacity = Math.max(0.03, 1 - dimFactor * 0.97);
+    portraitMat.depthWrite = portraitMat.opacity > 0.25;
 
-    mercuryUniforms.uFresnelStrength.value =
-      (isDark ? 0.82 : 0.22) * (1 - dimFactor * (isDark ? 0.72 : 0.45));
-    mercuryUniforms.uRimSilverColor.value.lerp(
+    portraitUniforms.uFresnelStrength.value =
+      (isDark ? 0.30 : 0.12) * (1 - dimFactor * 0.92);
+    portraitUniforms.uRimSilverColor.value.lerp(
       isDark ? DARK_RIM_SILVER : LIGHT_RIM_SILVER,
       themeLerp
     );
-    mercuryUniforms.uRimIceColor.value.lerp(isDark ? DARK_RIM_ICE : LIGHT_RIM_ICE, themeLerp);
+    portraitUniforms.uRimIceColor.value.lerp(isDark ? DARK_RIM_ICE : LIGHT_RIM_ICE, themeLerp);
+    portraitUniforms.uPortraitDim.value = dimFactor;
+    portraitUniforms.uPortraitKeyFill.value =
+      (isDark ? 0.03 : 0.02) * (1 - dimFactor * 0.85);
 
-    targetTitaniumScratch.copy(isDark ? DARK_TITANIUM_COLOR : LIGHT_TITANIUM_COLOR);
+    targetMedallionScratch.copy(isDark ? DARK_MEDALLION_DISC : LIGHT_MEDALLION_DISC);
+    medallionDiscMat.color.lerp(targetMedallionScratch, themeLerp);
+    medallionDiscMat.opacity = (isDark ? 0.86 : 0.82) * Math.max(0.04, 1 - dimFactor * 0.96);
+    medallionDiscMat.envMapIntensity =
+      (isDark ? 1.1 : 0.95) * (1 - dimFactor * 0.84);
+
+    // Dim titanium & mirror-silver rings deeply toward obsidian/soft-white past Hero so rings never clash with scrolled copy
+    targetTitaniumScratch
+      .copy(isDark ? DARK_TITANIUM_COLOR : LIGHT_TITANIUM_COLOR)
+      .lerp(isDark ? DARK_TITANIUM_DIM : LIGHT_TITANIUM_DIM, dimFactor * 0.9);
     brushedTitaniumMat.color.lerp(targetTitaniumScratch, themeLerp);
     brushedTitaniumMat.envMapIntensity =
-      (isDark ? 1.85 : 1.35) * (1 - dimFactor * (isDark ? 0.62 : 0.36));
+      (isDark ? 1.85 : 1.35) * (1 - dimFactor * 0.84);
 
-    mirrorSilverMat.color.set(isDark ? "#F1F5F9" : "#9AA5B8");
+    targetSilverScratch
+      .copy(isDark ? DARK_SILVER_COLOR : LIGHT_SILVER_COLOR)
+      .lerp(isDark ? DARK_SILVER_DIM : LIGHT_SILVER_DIM, dimFactor * 0.9);
+    mirrorSilverMat.color.lerp(targetSilverScratch, themeLerp);
     mirrorSilverMat.envMapIntensity =
-      (isDark ? 2.0 : 1.4) * (1 - dimFactor * (isDark ? 0.62 : 0.36));
+      (isDark ? 2.0 : 1.4) * (1 - dimFactor * 0.84);
 
     targetLensScratch.copy(isDark ? DARK_LENS_COLOR : LIGHT_LENS_COLOR);
     crystalLensMat.color.lerp(targetLensScratch, themeLerp);
-    crystalLensMat.opacity = (isDark ? 0.36 : 0.26) * (1 - dimFactor * (isDark ? 0.68 : 0.45));
+    crystalLensMat.opacity = (isDark ? 0.36 : 0.26) * (1 - dimFactor * 0.88);
     crystalLensMat.envMapIntensity =
-      (isDark ? 2.2 : 1.5) * (1 - dimFactor * (isDark ? 0.6 : 0.36));
+      (isDark ? 2.2 : 1.5) * (1 - dimFactor * 0.84);
 
     shardMat.envMapIntensity =
-      (isDark ? 1.85 : 1.25) * (1 - dimFactor * (isDark ? 0.6 : 0.36));
+      (isDark ? 1.85 : 1.25) * (1 - dimFactor * 0.78);
 
     // Volumetric spotlight halo (glows in Dark Mode Hero, dims deeply behind scrolled text)
-    const targetHaloOpacity = isDark ? 0.78 * (1 - dimFactor * 0.88) : 0.0;
+    const targetHaloOpacity = isDark ? 0.74 * (1 - dimFactor * 0.94) : 0.0;
     haloMat.opacity += (targetHaloOpacity - haloMat.opacity) * themeLerp;
 
     // Perspective floor grid
     targetGridScratch.copy(isDark ? DARK_GRID_COLOR : LIGHT_GRID_COLOR);
     floorGrid.uniforms.uColor.value.lerp(targetGridScratch, themeLerp);
-    floorGrid.uniforms.uOpacity.value = (isDark ? 0.26 : 0.16) * (1 - dimFactor * 0.62);
+    floorGrid.uniforms.uOpacity.value = (isDark ? 0.26 : 0.16) * (1 - dimFactor * 0.76);
     floorGrid.uniforms.uTime.value = elapsedSeconds;
 
-    keyLight.intensity = (isDark ? 2.8 : 2.1) * (1 - dimFactor * (isDark ? 0.56 : 0.26));
-    rimLight.intensity = (isDark ? 3.8 : 1.9) * (1 - dimFactor * (isDark ? 0.58 : 0.24));
-    sideFill.intensity = (isDark ? 1.55 : 1.15) * (1 - dimFactor * (isDark ? 0.55 : 0.24));
-    hemiLight.intensity = (isDark ? 0.72 : 0.85) * (1 - dimFactor * (isDark ? 0.52 : 0.18));
+    keyLight.intensity = (isDark ? 2.45 : 1.95) * (1 - dimFactor * 0.82);
+    rimLight.intensity = (isDark ? 3.4 : 1.75) * (1 - dimFactor * 0.82);
+    sideFill.intensity = (isDark ? 1.3 : 1.0) * (1 - dimFactor * 0.82);
+    hemiLight.intensity = (isDark ? 0.62 : 0.75) * (1 - dimFactor * 0.78);
 
-    // Update GPU morph uniforms
-    mercuryUniforms.uTime.value = elapsedSeconds;
-    mercuryUniforms.uScroll.value = smoothedScroll;
-    mercuryUniforms.uMorphAmp.value = isReducedMotion ? 0.12 : 0.165;
-    mercuryUniforms.uRippleEnergy.value = isReducedMotion ? 0 : Math.min(rippleEnergy, 1.0);
-
-    // Choreographed sculpture, gyroscopic precision cage & crystal lens motion
-    const scrollAngle = smoothedScroll * Math.PI * 1.45;
-    mercuryCoreMesh.rotation.set(
-      elapsedSeconds * 0.13 + smoothedPointer.y * 0.22 + spinAngleX,
-      elapsedSeconds * 0.21 + scrollAngle + smoothedPointer.x * 0.32 + spinAngleY,
-      elapsedSeconds * 0.07
-    );
-
-    outerRingGroup.rotation.set(
-      0.46 + Math.sin(elapsedSeconds * 0.24) * 0.14 + smoothedScroll * 0.85 + spinAngleX * 0.6,
-      0.24 + elapsedSeconds * 0.14 - smoothedPointer.x * 0.24 + spinAngleY * 0.8,
-      0.18 + elapsedSeconds * 0.08
-    );
-
-    midRingGroup.rotation.set(
-      -0.54 + elapsedSeconds * 0.11 + smoothedPointer.y * 0.2 - spinAngleX * 0.5,
-      0.42 - elapsedSeconds * 0.19 + smoothedScroll * 1.2 - spinAngleY * 0.65,
-      -0.28 - elapsedSeconds * 0.09
-    );
-
-    innerRingGroup.rotation.set(
-      0.84 - elapsedSeconds * 0.22,
-      -0.36 + elapsedSeconds * 0.26 + spinAngleY * 0.5,
-      0.52 + smoothedScroll * 1.6
-    );
-
-    // Floating crystal prism lenses orbit gracefully around opposite flanks
-    const lensOrbitA = elapsedSeconds * 0.24 + scrollAngle * 0.4 + spinAngleY * 0.35;
-    crystalLensA.position.set(
-      Math.cos(lensOrbitA + 0.52) * 2.04,
-      0.66 + Math.sin(elapsedSeconds * 0.65) * 0.18,
-      Math.sin(lensOrbitA + 0.52) * 1.55
-    );
-    crystalLensA.rotation.set(
-      0.26 + Math.sin(elapsedSeconds * 0.45) * 0.12,
-      -lensOrbitA - 0.52 + Math.PI * 0.35,
-      0.18
-    );
-
-    const lensOrbitB = elapsedSeconds * 0.2 + scrollAngle * 0.4 + Math.PI + spinAngleY * 0.25;
-    crystalLensB.position.set(
-      Math.cos(lensOrbitB + 0.4) * 1.94,
-      -0.72 + Math.cos(elapsedSeconds * 0.58) * 0.18,
-      Math.sin(lensOrbitB + 0.4) * 1.48
-    );
-    crystalLensB.rotation.set(
-      -0.3 + Math.cos(elapsedSeconds * 0.42) * 0.12,
-      -lensOrbitB - 0.4 + Math.PI * 0.35,
-      -0.22
-    );
-
-    // Subtle vertical breathing on master sculpture
-    sculptureRoot.position.y = Math.sin(elapsedSeconds * 0.65) * (isReducedMotion ? 0 : 0.075);
-    const scaleSubtle = 1 - workDimFactor * 0.12;
-    sculptureRoot.scale.setScalar(scaleSubtle);
-
-    updateShards(elapsedSeconds);
-
-    // Evaluate scroll-choreographed CatmullRom spline camera
+    // Evaluate scroll-choreographed CatmullRom spline camera first so Steven's 3D portrait
+    // always faces cleanly toward the viewer with clamped ±16° yaw / ±10° pitch gaze parallax!
     const u = Math.min(Math.max(smoothedScroll, 0), 1);
     cameraPosCurve.getPointAt(u, camPosScratch);
     cameraLookCurve.getPointAt(u, camLookScratch);
@@ -901,8 +1027,75 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
     camera.position.lerp(camPosScratch, lerpRate);
     camera.lookAt(camLookScratch);
 
+    // Keep Steven's 3D sculpted portrait facing the viewer (never revealing the flat back of the relief!)
+    // while applying smooth ±16° yaw / ±10° pitch 3D depth parallax relative to the camera axis.
+    const camYaw = Math.atan2(camera.position.x, Math.max(camera.position.z, 0.5));
+    const camPitch = -Math.atan2(camera.position.y, Math.max(Math.hypot(camera.position.x, camera.position.z), 0.5));
+    const scrollGazeYaw = Math.sin(smoothedScroll * Math.PI * 1.6) * 0.08;
+    const totalRelYaw = THREE.MathUtils.clamp(gazeYaw + scrollGazeYaw, -0.28, 0.28);
+    const totalRelPitch = THREE.MathUtils.clamp(gazePitch, -0.175, 0.175);
+    portraitGroup.rotation.set(
+      camPitch * 0.65 + totalRelPitch,
+      camYaw * 0.85 + totalRelYaw,
+      -totalRelYaw * 0.08
+    );
+
+    // Choreographed gyroscopic precision rings frame Steven's 3D bust in oblique planes
+    // so the brushed titanium rails & machined ticks orbit cleanly around him without blocking his face!
+    const scrollAngle = smoothedScroll * Math.PI * 1.45;
+
+    outerRingGroup.rotation.set(
+      0.24 + Math.sin(elapsedSeconds * 0.26) * 0.14 + smoothedPointer.y * 0.16 + spinAngleX * 0.35,
+      camYaw * 0.65 - 0.18 + Math.cos(elapsedSeconds * 0.22) * 0.16 - smoothedPointer.x * 0.22,
+      0.18 + elapsedSeconds * 0.15 + smoothedScroll * 1.1 + spinAngleY * 0.45
+    );
+
+    midRingGroup.rotation.set(
+      -0.28 + Math.cos(elapsedSeconds * 0.21) * 0.16 + smoothedPointer.y * 0.14 - spinAngleX * 0.3,
+      camYaw * 0.72 + 0.26 + Math.sin(elapsedSeconds * 0.18) * 0.14 + smoothedPointer.x * 0.18,
+      -0.28 - elapsedSeconds * 0.19 - smoothedScroll * 1.35 - spinAngleY * 0.4
+    );
+
+    innerRingGroup.rotation.set(
+      0.16 + Math.sin(elapsedSeconds * 0.3) * 0.12,
+      camYaw * 0.8 - 0.12 + Math.cos(elapsedSeconds * 0.25) * 0.12,
+      0.52 + elapsedSeconds * 0.24 + smoothedScroll * 1.65 + spinAngleY * 0.3
+    );
+
+    // Floating refractive crystal prism lenses flank Steven's 3D bust cleanly at outer orbital flanks
+    const lensOrbitA = elapsedSeconds * 0.22 + scrollAngle * 0.35 + spinAngleY * 0.25;
+    crystalLensA.position.set(
+      2.12 + Math.cos(lensOrbitA) * 0.26,
+      0.86 + Math.sin(elapsedSeconds * 0.62) * 0.22,
+      0.42 + Math.sin(lensOrbitA) * 0.52
+    );
+    crystalLensA.rotation.set(
+      0.24 + Math.sin(elapsedSeconds * 0.45) * 0.12,
+      camYaw - 0.52 + Math.cos(lensOrbitA) * 0.18,
+      0.18
+    );
+
+    const lensOrbitB = elapsedSeconds * 0.19 + scrollAngle * 0.35 + Math.PI + spinAngleY * 0.2;
+    crystalLensB.position.set(
+      -1.58 + Math.cos(lensOrbitB) * 0.18,
+      -1.32 + Math.cos(elapsedSeconds * 0.56) * 0.16,
+      0.34 + Math.sin(lensOrbitB) * 0.42
+    );
+    crystalLensB.rotation.set(
+      -0.28 + Math.cos(elapsedSeconds * 0.42) * 0.12,
+      camYaw + 0.56 + Math.sin(lensOrbitB) * 0.18,
+      -0.22
+    );
+
+    // Subtle vertical breathing on master sculpture
+    sculptureRoot.position.y = Math.sin(elapsedSeconds * 0.65) * (isReducedMotion ? 0 : 0.065);
+    const scaleSubtle = 1 - workDimFactor * 0.12;
+    sculptureRoot.scale.setScalar(scaleSubtle);
+
+    updateShards(elapsedSeconds);
+
     // Keep volumetric spotlight halo cleanly centered behind the sculpture relative to camera
-    haloDirScratch.copy(camPosScratch).sub(sculptureRoot.position).normalize();
+    haloDirScratch.copy(camera.position).sub(sculptureRoot.position).normalize();
     haloMesh.position.copy(sculptureRoot.position).addScaledVector(haloDirScratch, -2.3);
     haloMesh.quaternion.copy(camera.quaternion);
 
@@ -1012,10 +1205,11 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
       if (hasLastPointer && !isReducedMotion) {
         const dx = clampedX - lastPointerNdcX;
         const dy = clampedY - lastPointerNdcY;
-        const speed = Math.hypot(dx, dy);
-        spinImpulseY = THREE.MathUtils.clamp(spinImpulseY + dx * 2.8, -3.2, 3.2);
-        spinImpulseX = THREE.MathUtils.clamp(spinImpulseX - dy * 2.0, -2.2, 2.2);
-        rippleEnergy = Math.min(1.0, rippleEnergy + speed * 2.4);
+        spinImpulseY = THREE.MathUtils.clamp(spinImpulseY + dx * 2.4, -2.8, 2.8);
+        spinImpulseX = THREE.MathUtils.clamp(spinImpulseX - dy * 1.8, -2.0, 2.0);
+        // Subtle velocity kick on 3D portrait gaze parallax for tactile spring response
+        gazeYawVel = THREE.MathUtils.clamp(gazeYawVel + dx * 1.35, -2.2, 2.2);
+        gazePitchVel = THREE.MathUtils.clamp(gazePitchVel - dy * 0.95, -1.6, 1.6);
       }
       hasLastPointer = true;
       lastPointerNdcX = clampedX;

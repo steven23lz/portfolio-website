@@ -5,18 +5,18 @@ export function ProcessSection() {
     <section
       id="process"
       aria-labelledby="process-heading"
-      className="border-t border-line-subtle/80 py-16 sm:py-24 lg:py-28"
+      className="border-t border-line-subtle/80 py-10 sm:py-12 lg:py-14"
     >
       <div className="mx-auto max-w-[1320px] px-4 sm:px-8 lg:px-12">
         {/* Header Row */}
-        <div className="grid grid-cols-1 gap-6 pb-10 sm:pb-12 lg:grid-cols-12 lg:items-end">
+        <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <p className="font-mono text-xs font-medium uppercase tracking-[0.09em] text-ink">
               03 / Engagement Process
             </p>
             <h2
               id="process-heading"
-              className="display-heading mt-3 font-display text-[clamp(2rem,3.6vw,3.15rem)] font-bold leading-[1.05] text-ink"
+              className="display-heading mt-2 font-display text-[clamp(2rem,3.6vw,3.15rem)] font-bold leading-[1.05] text-ink"
             >
               A disciplined four-phase blueprint from manual workflow to live deployment.
             </h2>
@@ -33,7 +33,7 @@ export function ProcessSection() {
           {ENGAGEMENT_PHASES.map((step, index) => (
             <li
               key={step.phase}
-              className={`flex flex-col justify-between p-6 sm:p-7 ${
+              className={`flex flex-col justify-between p-4 sm:p-5 ${
                 index % 2 === 1 ? "md:border-l md:border-line-subtle" : ""
               } ${index >= 2 ? "md:border-t md:border-line-subtle lg:border-t-0" : ""} ${
                 index > 0 ? "lg:border-l lg:border-line-subtle" : ""
@@ -49,16 +49,16 @@ export function ProcessSection() {
                   </span>
                 </div>
 
-                <h3 className="display-heading mt-4 font-display text-lg font-bold leading-snug text-ink">
+                <h3 className="display-heading mt-3 font-display text-lg font-bold leading-snug text-ink">
                   {step.title}
                 </h3>
 
-                <p className="mt-2.5 text-[14.5px] leading-[1.62] text-ink-secondary">
+                <p className="mt-2 text-[14.5px] leading-[1.62] text-ink-secondary">
                   {step.description}
                 </p>
               </div>
 
-              <div className="mt-6 border-t border-line-subtle pt-4">
+              <div className="mt-4 border-t border-line-subtle pt-3">
                 <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
                   Deliverable
                 </p>

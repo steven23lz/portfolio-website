@@ -12,11 +12,11 @@ export function SolutionsSection({ onLoadProjectInShowroom }: SolutionsSectionPr
     <section
       id="solutions"
       aria-labelledby="solutions-heading"
-      className="border-t border-line-subtle/80 py-16 sm:py-24 lg:py-28"
+      className="border-t border-line-subtle/80 py-10 sm:py-12 lg:py-14"
     >
       <div className="mx-auto max-w-[1320px] px-4 sm:px-8 lg:px-12">
         {/* Section Header Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-10 sm:pb-12">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-5 sm:pb-6">
           <p className="font-mono text-xs font-medium uppercase tracking-[0.09em] text-ink">
             01 / Business Solutions
           </p>
@@ -26,10 +26,10 @@ export function SolutionsSection({ onLoadProjectInShowroom }: SolutionsSectionPr
         </div>
 
         {/* Asymmetric 4/8 Sticky Ledger */}
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
           {/* Left Sticky Column (4 cols) */}
           <div className="lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
-            <div className="chrome-panel rounded-2xl p-6 sm:p-7">
+            <div className="chrome-panel rounded-2xl p-5 sm:p-6">
               <h2
                 id="solutions-heading"
                 className="display-heading font-display text-[clamp(1.9rem,3.1vw,2.75rem)] font-bold leading-[1.06] text-ink"
@@ -37,7 +37,7 @@ export function SolutionsSection({ onLoadProjectInShowroom }: SolutionsSectionPr
                 Practical systems for teams outgrowing manual work.
               </h2>
 
-              <p className="mt-4 text-[15px] leading-[1.68] text-ink-secondary">
+              <p className="mt-3 text-[15px] leading-[1.68] text-ink-secondary">
                 Working directly with the engineer writing your code removes agency handoff
                 friction. Every system is built around clean relational schemas, clear staff roles,
                 and source code you actually own.
@@ -45,7 +45,7 @@ export function SolutionsSection({ onLoadProjectInShowroom }: SolutionsSectionPr
 
               <a
                 href="#process"
-                className="mt-6 inline-flex items-center gap-1.5 font-mono text-xs font-medium uppercase tracking-[0.07em] text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-accent"
+                className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs font-medium uppercase tracking-[0.07em] text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-accent"
               >
                 <span>Review engagement process</span>
                 <ArrowDownRight className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
@@ -54,13 +54,13 @@ export function SolutionsSection({ onLoadProjectInShowroom }: SolutionsSectionPr
           </div>
 
           {/* Right Stacked Obsidian Glass Ledger (8 cols) */}
-          <div className="space-y-4 lg:col-span-8">
+          <div className="space-y-3 lg:col-span-8">
             {BUSINESS_SOLUTIONS.map((item) => (
               <article
                 key={item.num}
-                className="chrome-panel-interactive rounded-2xl p-6 sm:p-7"
+                className="chrome-panel-interactive rounded-2xl px-5 py-4 sm:px-6 sm:py-5"
               >
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-12 sm:gap-6">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:gap-5">
                   {/* Index, Stack Plate & Title */}
                   <div className="sm:col-span-5">
                     <div className="flex flex-wrap items-center gap-2">
@@ -73,13 +73,13 @@ export function SolutionsSection({ onLoadProjectInShowroom }: SolutionsSectionPr
                       </span>
                     </div>
 
-                    <h3 className="display-heading mt-3 font-display text-xl font-semibold leading-snug text-ink">
+                    <h3 className="display-heading mt-2 font-display text-xl font-semibold leading-snug text-ink">
                       {item.title}
                     </h3>
                   </div>
 
                   {/* Operational Friction + Deliverables + Direct 3D Showroom Loaders */}
-                  <div className="space-y-4 sm:col-span-7">
+                  <div className="space-y-3 sm:col-span-7">
                     <div>
                       <p className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-muted">
                         Operational Friction
@@ -98,7 +98,7 @@ export function SolutionsSection({ onLoadProjectInShowroom }: SolutionsSectionPr
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 border-t border-line-subtle pt-3.5">
+                    <div className="flex flex-wrap items-center gap-2 border-t border-line-subtle pt-3">
                       <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
                         Load in 3D Stage:
                       </span>

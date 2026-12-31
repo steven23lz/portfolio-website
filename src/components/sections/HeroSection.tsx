@@ -6,7 +6,7 @@ export function HeroSection() {
     <section
       id="home"
       aria-label="Introduction and positioning"
-      className="relative isolate flex min-h-[calc(100vh-4rem)] flex-col justify-between pt-8 pb-8 sm:pt-12 sm:pb-10 lg:pt-16 lg:pb-10"
+      className="relative isolate flex flex-col justify-between py-7 sm:py-10 lg:py-12"
     >
       {/* Borderless protective contrast scrim (auto-adapts to Dark Obsidian & Gallery White Light) */}
       <div
@@ -26,8 +26,8 @@ export function HeroSection() {
         }}
       />
 
-      <div className="mx-auto my-auto w-full max-w-[1320px] px-4 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+      <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
           {/* Left 7 Columns: Sharp Business Positioning Over Protective Borderless Scrim */}
           <div className="relative min-w-0 lg:col-span-7">
             <div
@@ -50,13 +50,13 @@ export function HeroSection() {
             </div>
 
             {/* Razor-Sharp Space Grotesk Display Headline (Zero Serif) */}
-            <h1 className="display-heading mt-6 font-display text-[clamp(2.65rem,5.4vw,4.85rem)] font-bold leading-[0.98] text-ink">
+            <h1 className="display-heading mt-4 font-display text-[clamp(2.65rem,5.4vw,4.85rem)] font-bold leading-[0.98] text-ink">
               Custom software built for{" "}
               <span className="text-ink-secondary">real business operations.</span>
             </h1>
 
             {/* Grounded Positioning Copy */}
-            <p className="mt-6 max-w-[54ch] text-[clamp(1rem,1.2vw,1.125rem)] leading-[1.68] text-ink-secondary">
+            <p className="mt-4 max-w-[54ch] text-[clamp(1rem,1.2vw,1.125rem)] leading-[1.68] text-ink-secondary">
               I&apos;m <strong className="font-semibold text-ink">{PROFILE_DATA.fullName}</strong>{" "}
               — an independent software engineer helping clinics, local businesses, and founders
               replace spreadsheets and paper workflows with reliable web systems, mobile apps, and
@@ -64,7 +64,7 @@ export function HeroSection() {
             </p>
 
             {/* Primary & Secondary Conversion Actions */}
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-3">
               <a
                 href="#contact"
                 className="inline-flex h-11 items-center gap-2 rounded-[6px] bg-accent px-5 text-sm font-semibold text-accent-fg transition-transform duration-150 ease-architectural hover:-translate-y-[1px] hover:bg-accent-hover"
@@ -83,7 +83,7 @@ export function HeroSection() {
             </div>
 
             {/* Compact Factual Proof Strip (Obsidian Glass Surface for >= 7:1 Contrast) */}
-            <dl className="chrome-panel mt-10 grid grid-cols-1 gap-4 rounded-xl p-5 sm:grid-cols-3 sm:gap-6">
+            <dl className="chrome-panel mt-6 grid grid-cols-1 gap-3.5 rounded-xl p-4 sm:grid-cols-3 sm:gap-5">
               <div>
                 <dt className="font-mono text-[10.5px] font-medium uppercase tracking-[0.09em] text-ink-muted">
                   Domains
@@ -119,14 +119,14 @@ export function HeroSection() {
           {/* Right 5 Columns: Open Negative Space Letting the Full-Viewport Liquid-Chrome 3D Sculpture Gleam Unobstructed */}
           <div
             aria-hidden="true"
-            className="pointer-events-none hidden min-h-[460px] lg:col-span-5 lg:block"
+            className="pointer-events-none hidden min-h-[380px] lg:col-span-5 lg:block lg:min-h-[440px]"
           />
         </div>
       </div>
 
       {/* Minimal Bottom Scroll-Cue for 3D Camera Orbit Choreography */}
-      <div className="mx-auto mt-10 w-full max-w-[1320px] px-4 sm:px-8 lg:mt-6 lg:px-12">
-        <div className="flex items-center justify-between gap-4 border-t border-line-subtle/70 pt-4">
+      <div className="mx-auto mt-6 w-full max-w-[1320px] px-4 sm:px-8 lg:px-12">
+        <div className="flex items-center justify-between gap-4 border-t border-line-subtle/70 pt-3">
           <a
             href="#solutions"
             className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.1em] text-ink-secondary transition-colors hover:text-ink"

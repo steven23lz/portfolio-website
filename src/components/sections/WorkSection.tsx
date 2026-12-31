@@ -131,22 +131,22 @@ export function WorkSection({
     <section
       id="work"
       aria-labelledby="work-heading"
-      className="border-t border-line-subtle/80 py-16 sm:py-24 lg:py-28"
+      className="border-t border-line-subtle/80 py-10 sm:py-12 lg:py-14"
     >
       <div className="mx-auto max-w-[1320px] px-4 sm:px-8 lg:px-12">
         {/* Section Header + Category Filter Tabs */}
-        <div className="flex flex-col gap-6 pb-8 sm:pb-10 lg:flex-row lg:items-end lg:justify-between">
+        <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-[58ch]">
             <p className="font-mono text-xs font-medium uppercase tracking-[0.09em] text-ink">
               02 / Interactive 3D Hardware Showroom
             </p>
             <h2
               id="work-heading"
-              className="display-heading mt-3 font-display text-[clamp(2rem,3.6vw,3.25rem)] font-bold leading-[1.04] text-ink"
+              className="display-heading mt-2 font-display text-[clamp(2rem,3.6vw,3.25rem)] font-bold leading-[1.04] text-ink"
             >
               Shipped systems, rendered on live 3D hardware.
             </h2>
-            <p className="mt-3 text-[15px] leading-[1.65] text-ink-secondary">
+            <p className="mt-2 text-[15px] leading-[1.65] text-ink-secondary">
               Drag any hardware model 360°, switch real application screens live on the 3D laptop or
               smartphone, or open fullscreen inspection across all 7 verified builds.
             </p>
@@ -197,7 +197,7 @@ export function WorkSection({
           <div
             role="tablist"
             aria-label="Select project to load in the 3D Hardware Showroom"
-            className="chrome-panel mb-5 flex flex-wrap items-center gap-1.5 rounded-xl p-2"
+            className="chrome-panel mb-4 flex flex-wrap items-center gap-1.5 rounded-xl p-1.5"
           >
             {filteredProjects.map((project) => {
               const isSelected = project.id === activeProject.id;
@@ -231,8 +231,8 @@ export function WorkSection({
           </div>
 
           {/* CENTERPIECE: Full-Width Interactive 3D Hardware Showroom */}
-          <div className="chrome-panel overflow-hidden rounded-2xl p-4 sm:p-6 lg:p-7">
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+          <div className="chrome-panel overflow-hidden rounded-2xl p-4 sm:p-5">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
               {/* Left 7 Columns: Real WebGL 3D Hardware Stage + Live Screen Switcher */}
               <div className="min-w-0 lg:col-span-7">
                 <DeviceShowcase3D
@@ -252,11 +252,11 @@ export function WorkSection({
                   onInspectFullscreen={() =>
                     onInspectProject(activeProject, activeFullscreenIndex)
                   }
-                  className="h-[420px] sm:h-[500px] lg:h-[540px]"
+                  className="h-[380px] sm:h-[430px] lg:h-[460px]"
                 />
 
                 {/* Live Screen Switcher Bar & Caption */}
-                <div className="mt-4 rounded-xl border border-line-subtle bg-surface-alt/70 p-3.5 sm:p-4">
+                <div className="mt-3 rounded-xl border border-line-subtle bg-surface-alt/70 p-3 sm:p-3.5">
                   {activeProject.rigMode === "phone-trio" ? (
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -453,7 +453,7 @@ export function WorkSection({
                   </div>
 
                   {/* Title + Optional Brand Icon */}
-                  <div className="mt-3 flex items-start gap-3">
+                  <div className="mt-2.5 flex items-start gap-3">
                     {activeProject.brandIcon && (
                       <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line-subtle bg-surface-alt p-1.5">
                         <img
@@ -469,7 +469,7 @@ export function WorkSection({
                   </div>
 
                   {/* Verified Stack Pills */}
-                  <div className="mt-4 flex flex-wrap gap-1.5">
+                  <div className="mt-3 flex flex-wrap gap-1.5">
                     {activeProject.tags.map((tag) => (
                       <span
                         key={tag}
@@ -481,12 +481,12 @@ export function WorkSection({
                   </div>
 
                   {/* Operational Problem -> Engineered Solution */}
-                  <div className="mt-5 space-y-4 border-t border-line-subtle pt-5">
+                  <div className="mt-4 space-y-3 border-t border-line-subtle pt-4">
                     <div>
                       <h4 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-muted">
                         01 · Operational Problem
                       </h4>
-                      <p className="mt-1.5 text-[14px] leading-[1.62] text-ink-secondary">
+                      <p className="mt-1 text-[14px] leading-[1.6] text-ink-secondary">
                         {activeProject.problem}
                       </p>
                     </div>
@@ -495,14 +495,14 @@ export function WorkSection({
                       <h4 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-muted">
                         02 · Engineered Solution
                       </h4>
-                      <p className="mt-1.5 text-[14px] leading-[1.62] text-ink">
+                      <p className="mt-1 text-[14px] leading-[1.6] text-ink">
                         {activeProject.solution}
                       </p>
                     </div>
                   </div>
 
                   {/* Action Controls: Inspect Fullscreen + Expand Architecture Drawer */}
-                  <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                  <div className="mt-4 flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => onInspectProject(activeProject, activeFullscreenIndex)}
@@ -570,13 +570,13 @@ export function WorkSection({
         </div>
 
         {/* COMPACT 7-PROJECT ARCHITECTURAL GRID */}
-        <div className="mt-12 sm:mt-16">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-y border-line-subtle py-3 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
+        <div className="mt-7">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-line-subtle py-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
             <span>Verified Builds Index · {String(filteredProjects.length).padStart(2, "0")} Projects</span>
             <span className="hidden sm:inline">Click any card to load live in the 3D Hardware Stage</span>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
             {filteredProjects.map((project) => {
               const isLoaded = project.id === activeProject.id;
               const previewImg =
@@ -721,7 +721,7 @@ export function WorkSection({
                     </div>
 
                     {/* Card Content */}
-                    <div className="p-4 sm:p-5">
+                    <div className="p-4">
                       <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] uppercase tracking-[0.07em]">
                         <span className="font-medium text-ink">
                           {project.num} · {project.domain}
@@ -729,16 +729,16 @@ export function WorkSection({
                         <span className="text-ink-muted">{project.year}</span>
                       </div>
 
-                      <h3 className="display-heading mt-2 font-display text-[17px] font-bold leading-snug text-ink">
+                      <h3 className="display-heading mt-1.5 font-display text-[17px] font-bold leading-snug text-ink">
                         {project.title}
                       </h3>
 
-                      <p className="mt-2 text-[13.5px] leading-[1.55] text-ink-secondary">
+                      <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-secondary">
                         {project.outcomeLine}
                       </p>
 
                       {/* Verified Stack Tags (Compact Top 4) */}
-                      <div className="mt-3.5 flex flex-wrap gap-1.5">
+                      <div className="mt-3 flex flex-wrap gap-1.5">
                         {project.tags.slice(0, 4).map((tag) => (
                           <span
                             key={tag}
@@ -757,7 +757,7 @@ export function WorkSection({
                   </div>
 
                   {/* Card Footer: Load in 3D Stage + Fullscreen */}
-                  <div className="flex items-center justify-between gap-2 border-t border-line-subtle px-4 py-3 sm:px-5">
+                  <div className="flex items-center justify-between gap-2 border-t border-line-subtle px-4 py-2.5">
                     <button
                       type="button"
                       onClick={() => onSelectProject(project.id, true)}
