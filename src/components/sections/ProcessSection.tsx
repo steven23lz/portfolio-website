@@ -12,19 +12,19 @@ export function ProcessSection() {
         <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <p className="font-mono text-xs font-medium uppercase tracking-[0.09em] text-ink">
-              03 / Engagement Process
+              03 / How We Work
             </p>
             <h2
               id="process-heading"
               className="display-heading mt-2 font-display text-[clamp(2rem,3.6vw,3.15rem)] font-bold leading-[1.05] text-ink"
             >
-              A disciplined four-phase blueprint from manual workflow to live deployment.
+              Four simple steps from your current headache to a live system.
             </h2>
           </div>
 
           <p className="max-w-[46ch] text-[15px] leading-[1.68] text-ink-secondary lg:col-span-5 lg:justify-self-end">
-            Built for business owners, clinic managers, and product founders who want predictable
-            milestones, clear deliverables, and zero black-box surprises.
+            Made for business owners, clinic managers, and founders who want clear timelines,
+            visible progress, and zero guesswork.
           </p>
         </div>
 

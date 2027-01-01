@@ -113,13 +113,12 @@ export function ContactSection() {
                 id="contact-heading"
                 className="display-heading mt-2 font-display text-[clamp(2rem,3.4vw,2.9rem)] font-bold leading-[1.06] text-ink"
               >
-                Have a manual workflow to replace or a product to ship?
+                Need a system for your business or an app built right?
               </h2>
 
               <p className="mt-3 max-w-[44ch] text-[15px] leading-[1.68] text-ink-secondary">
-                Share the operational problem you want to solve or the software you&apos;re
-                planning. You speak directly with me—no intermediaries—and I reply personally within
-                24 hours.
+                Tell me what&apos;s slowing your team down or what you want to launch. You talk
+                straight to me—no middlemen—and I reply personally within 24 hours.
               </p>
 
               {/* Hairline Direct Contact List */}

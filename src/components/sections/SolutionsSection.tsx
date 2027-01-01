@@ -18,10 +18,10 @@ export function SolutionsSection({ onLoadProjectInShowroom }: SolutionsSectionPr
         {/* Section Header Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-5 sm:pb-6">
           <p className="font-mono text-xs font-medium uppercase tracking-[0.09em] text-ink">
-            01 / Business Solutions
+            01 / How I Help Businesses
           </p>
           <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
-            Operational problems solved with shipped software
+            Built around how your team actually works
           </p>
         </div>
 
@@ -34,20 +34,19 @@ export function SolutionsSection({ onLoadProjectInShowroom }: SolutionsSectionPr
                 id="solutions-heading"
                 className="display-heading font-display text-[clamp(1.9rem,3.1vw,2.75rem)] font-bold leading-[1.06] text-ink"
               >
-                Practical systems for teams outgrowing manual work.
+                Practical software for teams tired of manual work.
               </h2>
 
               <p className="mt-3 text-[15px] leading-[1.68] text-ink-secondary">
-                Working directly with the engineer writing your code removes agency handoff
-                friction. Every system is built around clean relational schemas, clear staff roles,
-                and source code you actually own.
+                You talk straight to the person building your system—no agency middlemen, no
+                bloated monthly platform fees, and you keep full ownership of everything we build.
               </p>
 
               <a
                 href="#process"
                 className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs font-medium uppercase tracking-[0.07em] text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-accent"
               >
-                <span>Review engagement process</span>
+                <span>See how we work together</span>
                 <ArrowDownRight className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
               </a>
             </div>
@@ -78,11 +77,11 @@ export function SolutionsSection({ onLoadProjectInShowroom }: SolutionsSectionPr
                     </h3>
                   </div>
 
-                  {/* Operational Friction + Deliverables + Direct 3D Showroom Loaders */}
+                  {/* Problem + Outcome + Direct 3D Showroom Loaders */}
                   <div className="space-y-3 sm:col-span-7">
                     <div>
                       <p className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-muted">
-                        Operational Friction
+                        The Problem
                       </p>
                       <p className="mt-1 text-[14.5px] leading-[1.62] text-ink-secondary">
                         {item.painSolved}
@@ -91,7 +90,7 @@ export function SolutionsSection({ onLoadProjectInShowroom }: SolutionsSectionPr
 
                     <div>
                       <p className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-muted">
-                        What Gets Shipped
+                        What You Get
                       </p>
                       <p className="mt-1 text-[14.5px] leading-[1.62] text-ink">
                         {item.whatGetsShipped}
@@ -100,7 +99,7 @@ export function SolutionsSection({ onLoadProjectInShowroom }: SolutionsSectionPr
 
                     <div className="flex flex-wrap items-center gap-2 border-t border-line-subtle pt-3">
                       <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-                        Load in 3D Stage:
+                        See Real Example:
                       </span>
                       {item.proofLinks.map((proof) => {
                         const isMobileApp =

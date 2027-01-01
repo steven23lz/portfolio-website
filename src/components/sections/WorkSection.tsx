@@ -138,17 +138,17 @@ export function WorkSection({
         <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-[58ch]">
             <p className="font-mono text-xs font-medium uppercase tracking-[0.09em] text-ink">
-              02 / Interactive 3D Hardware Showroom
+              02 / Selected Work
             </p>
             <h2
               id="work-heading"
               className="display-heading mt-2 font-display text-[clamp(2rem,3.6vw,3.25rem)] font-bold leading-[1.04] text-ink"
             >
-              Shipped systems, rendered on live 3D hardware.
+              Real software built for businesses &amp; everyday users.
             </h2>
             <p className="mt-2 text-[15px] leading-[1.65] text-ink-secondary">
-              Drag any hardware model 360°, switch real application screens live on the 3D laptop or
-              smartphone, or open fullscreen inspection across all 7 verified builds.
+              Drag any 3D device to spin it around, switch live screens, or open fullscreen to
+              inspect the actual app.
             </p>
           </div>
 
@@ -367,15 +367,14 @@ export function WorkSection({
                   ) : activeProject.rigMode === "audio-hardware" ? (
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-secondary">
-                        Live 3D Studio DSP Hardware · 48 kHz WASAPI · 35 Zero-Latency FX · ONNX
-                        DirectML GPU
+                        Windows Audio Mixer · 35 Instant Voice FX · Local PC GPU Voice Studio
                       </p>
                       <button
                         type="button"
                         onClick={() => onInspectProject(activeProject, 0)}
                         className="inline-flex items-center gap-1 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent"
                       >
-                        <span>Full Architecture Sheet</span>
+                        <span>View Full Details</span>
                         <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
                       </button>
                     </div>
@@ -480,11 +479,11 @@ export function WorkSection({
                     ))}
                   </div>
 
-                  {/* Operational Problem -> Engineered Solution */}
+                  {/* Problem -> Solution */}
                   <div className="mt-4 space-y-3 border-t border-line-subtle pt-4">
                     <div>
                       <h4 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-muted">
-                        01 · Operational Problem
+                        The Problem
                       </h4>
                       <p className="mt-1 text-[14px] leading-[1.6] text-ink-secondary">
                         {activeProject.problem}
@@ -493,7 +492,7 @@ export function WorkSection({
 
                     <div>
                       <h4 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-muted">
-                        02 · Engineered Solution
+                        What I Built
                       </h4>
                       <p className="mt-1 text-[14px] leading-[1.6] text-ink">
                         {activeProject.solution}
@@ -501,7 +500,7 @@ export function WorkSection({
                     </div>
                   </div>
 
-                  {/* Action Controls: Inspect Fullscreen + Expand Architecture Drawer */}
+                  {/* Action Controls: Inspect Fullscreen + Expand Details Drawer */}
                   <div className="mt-4 flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
@@ -519,7 +518,7 @@ export function WorkSection({
                       onClick={() => onToggleDetails(activeProject.id)}
                       className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-line-strong bg-surface-alt/80 px-3.5 font-mono text-[11px] uppercase tracking-[0.06em] text-ink transition-colors hover:border-accent"
                     >
-                      <span>{isDetailsOpen ? "Hide Architecture" : "03 · Architecture"}</span>
+                      <span>{isDetailsOpen ? "Hide Details" : "Key Features & Specs"}</span>
                       <ChevronDown
                         className={cn(
                           "h-3.5 w-3.5 transition-transform duration-200",
@@ -531,14 +530,14 @@ export function WorkSection({
                     </button>
                   </div>
 
-                  {/* Discrete Expandable Architecture Drawer (.project-details) */}
+                  {/* Discrete Expandable Details Drawer (.project-details) */}
                   <div
                     id={detailsId}
                     className={cn("project-details", isDetailsOpen && "is-open")}
                   >
                     <div className="rounded-xl border border-line-subtle bg-surface-alt/75 p-4">
                       <p className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-ink">
-                        Verified Capabilities &amp; Spec Sheet
+                        What&apos;s Included
                       </p>
                       <ul className="mt-2.5 space-y-1.5">
                         {activeProject.capabilities.map((cap) => (
@@ -569,11 +568,11 @@ export function WorkSection({
           </div>
         </div>
 
-        {/* COMPACT 7-PROJECT ARCHITECTURAL GRID */}
+        {/* COMPACT 7-PROJECT GRID */}
         <div className="mt-7">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-line-subtle py-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
-            <span>Verified Builds Index · {String(filteredProjects.length).padStart(2, "0")} Projects</span>
-            <span className="hidden sm:inline">Click any card to load live in the 3D Hardware Stage</span>
+            <span>All Projects · {String(filteredProjects.length).padStart(2, "0")} Shipped</span>
+            <span className="hidden sm:inline">Click any card to view it on the 3D stage above</span>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
@@ -620,7 +619,7 @@ export function WorkSection({
                               {project.shortTitle}
                             </p>
                             <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.07em] text-zinc-400">
-                              48 kHz WASAPI · ONNX DirectML GPU
+                              Windows Live Audio Mixer &amp; Voice Studio
                             </p>
                           </div>
                         </div>

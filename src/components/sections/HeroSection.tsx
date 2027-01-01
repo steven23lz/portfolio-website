@@ -57,10 +57,10 @@ export function HeroSection() {
 
             {/* Grounded Positioning Copy */}
             <p className="mt-4 max-w-[54ch] text-[clamp(1rem,1.2vw,1.125rem)] leading-[1.68] text-ink-secondary">
-              I&apos;m <strong className="font-semibold text-ink">{PROFILE_DATA.fullName}</strong>{" "}
-              — an independent software engineer helping clinics, local businesses, and founders
-              replace spreadsheets and paper workflows with reliable web systems, mobile apps, and
-              automated tools.
+              I&apos;m <strong className="font-semibold text-ink">{PROFILE_DATA.fullName}</strong>.
+              I help clinics, local businesses, and founders move off messy spreadsheets and paper
+              logbooks—building fast web portals, mobile apps, and custom tools your team can use
+              right away.
             </p>
 
             {/* Primary & Secondary Conversion Actions */}
@@ -86,10 +86,10 @@ export function HeroSection() {
             <dl className="chrome-panel mt-6 grid grid-cols-1 gap-3.5 rounded-xl p-4 sm:grid-cols-3 sm:gap-5">
               <div>
                 <dt className="font-mono text-[10.5px] font-medium uppercase tracking-[0.09em] text-ink-muted">
-                  Domains
+                  What I Build
                 </dt>
                 <dd className="mt-1 text-[13.5px] font-medium leading-snug text-ink">
-                  Healthcare, GovTech &amp; Mobile
+                  Clinic Systems, Business Portals &amp; Mobile Apps
                 </dd>
               </div>
               <div className="border-t border-line-subtle pt-3 sm:border-t-0 sm:border-l sm:pl-5 sm:pt-0">
@@ -136,7 +136,7 @@ export function HeroSection() {
           </a>
 
           <p className="hidden font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted sm:block">
-            {PROFILE_DATA.coordinates} · 07 Verified Builds
+            {PROFILE_DATA.shortLocation} · 07 Shipped Projects
           </p>
         </div>
       </div>

@@ -23,18 +23,18 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-[58ch]">
             <p className="font-mono text-xs font-medium uppercase tracking-[0.09em] text-ink">
-              04 / Credentials &amp; Technical Stack
+              04 / Credentials &amp; Skills
             </p>
             <h2
               id="credentials-heading"
               className="display-heading mt-2 font-display text-[clamp(2rem,3.6vw,3.15rem)] font-bold leading-[1.05] text-ink"
             >
-              Verified certifications, engineering history &amp; core stack.
+              Certifications, background &amp; tools I build with.
             </h2>
           </div>
 
           <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
-            Both credentials viewable inline &amp; in PDF reader
+            Click either certificate to inspect or download PDF
           </p>
         </div>
 
@@ -69,9 +69,9 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
               </div>
 
               <p className="mt-3 text-[14.5px] leading-[1.65] text-ink-secondary">
-                Based in {PROFILE_DATA.location}, I partner directly with clinic administrators,
-                local enterprises, and founders to ship dependable full-stack systems—combining
-                relational database rigor with security-conscious implementation.
+                Based in {PROFILE_DATA.location}, I work directly with clinic owners, local
+                businesses, and founders—building dependable software that&apos;s easy for your
+                staff to use and built with real security in mind.
               </p>
             </div>
 
@@ -226,14 +226,14 @@ export function CredentialsSection({ onInspectCertificate }: CredentialsSectionP
           </div>
         </div>
 
-        {/* Full-Width 4-Column Architectural Stack Specification Matrix */}
+        {/* Full-Width 4-Column Stack Matrix */}
         <div className="mt-8 border-t border-line-subtle/80 pt-7">
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="font-mono text-xs font-medium uppercase tracking-[0.09em] text-ink">
-              Architectural Stack Matrix
+              Tools I Build With
             </h3>
             <p className="font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
-              Production technologies used across shipped systems
+              For technical teams &amp; founders checking the stack
             </p>
           </div>
 

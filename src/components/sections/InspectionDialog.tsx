@@ -256,19 +256,19 @@ function ProjectModalBody({
           <div className="space-y-4 lg:col-span-7">
             <div className="chrome-panel rounded-xl p-5">
               <h4 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink">
-                01 · Operational Problem
+                The Problem
               </h4>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
                 {project.problem}
               </p>
 
               <h4 className="mt-4 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink">
-                02 · Engineered Solution
+                What I Built
               </h4>
               <p className="mt-1.5 text-sm leading-relaxed text-ink">{project.solution}</p>
 
               <h4 className="mt-4 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink">
-                03 · Architecture Notes
+                Under the Hood
               </h4>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
                 {project.architectureNote}
@@ -279,7 +279,7 @@ function ProjectModalBody({
           <div className="space-y-4 lg:col-span-5">
             <div className="chrome-panel rounded-xl p-5">
               <h4 className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-muted">
-                Verified Capabilities
+                What&apos;s Included
               </h4>
               <ul className="mt-3 space-y-2">
                 {project.capabilities.map((cap) => (
