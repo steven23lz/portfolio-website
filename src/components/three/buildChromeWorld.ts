@@ -403,8 +403,8 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
   disposablesTex.push(portraitDepthTex);
 
   const PORTRAIT_PLANE_SIZE = 2.85;
-  const PORTRAIT_DISP_SCALE = 0.62;
-  const PORTRAIT_DISP_BIAS = -0.18;
+  const PORTRAIT_DISP_SCALE = 0.36;
+  const PORTRAIT_DISP_BIAS = -0.10;
 
   const portraitUniforms = {
     uFresnelStrength: { value: currentTheme === "dark" ? 0.30 : 0.12 },
@@ -427,11 +427,9 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
     displacementMap: portraitDepthTex,
     displacementScale: PORTRAIT_DISP_SCALE,
     displacementBias: PORTRAIT_DISP_BIAS,
-    bumpMap: portraitDepthTex,
-    bumpScale: 0.024,
-    roughness: 0.78,
+    roughness: 0.84,
     metalness: 0.0,
-    envMapIntensity: currentTheme === "dark" ? 0.10 : 0.08,
+    envMapIntensity: currentTheme === "dark" ? 0.08 : 0.06,
     transparent: true,
     opacity: 1.0,
     alphaTest: 0.03,
@@ -470,7 +468,7 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
         float hU = texture2D(displacementMap, clamp(vDisplacementMapUv + vec2(0.0, texel), 0.0, 1.0)).x;
         float dx = (hR - hL) * displacementScale / (2.0 * texel * ${PORTRAIT_PLANE_SIZE.toFixed(2)});
         float dy = (hU - hD) * displacementScale / (2.0 * texel * ${PORTRAIT_PLANE_SIZE.toFixed(2)});
-        objectNormal = normalize(vec3(-dx * 1.52, -dy * 1.52, 1.0));
+        objectNormal = normalize(vec3(-dx * 0.25, -dy * 0.25, 1.0));
         vPortraitDepth = hC;
       }
       #else
@@ -500,17 +498,18 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `{
-        // Gentle shadow-floor fill so dark hair & eye details stay legible without washing out skin tone
-        vec3 portraitFill = diffuseColor.rgb * uPortraitKeyFill * (0.75 + vPortraitDepth * 0.25);
-        outgoingLight += portraitFill;
+        // Preserve natural studio-photo facial lighting without harsh double-shadow bands on nose/cheeks,
+        // blending subtle 3D directional curvature with true photographic skin fidelity.
+        vec3 studioTrueColor = diffuseColor.rgb * (0.90 + vPortraitDepth * 0.08);
+        outgoingLight = mix(studioTrueColor, outgoingLight, 0.24);
 
         // Tight silver-ice Fresnel rim-light hugging ONLY Steven's outer 3D hair, cheek & shoulder silhouette
         float ndotv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
-        float geomFresnel = pow(1.0 - ndotv, 4.0);
-        float edgeGlow = smoothstep(0.88, 0.22, diffuseColor.a) * 0.32;
+        float geomFresnel = pow(1.0 - ndotv, 4.2);
+        float edgeGlow = smoothstep(0.88, 0.22, diffuseColor.a) * 0.30;
         float rimFactor = clamp(geomFresnel + edgeGlow, 0.0, 1.0) * smoothstep(0.05, 0.30, diffuseColor.a);
         vec3 rimColor = mix(uRimIceColor, uRimSilverColor, smoothstep(0.30, 0.88, rimFactor));
-        outgoingLight += rimColor * rimFactor * uFresnelStrength * (0.72 + vPortraitDepth * 0.38);
+        outgoingLight += rimColor * rimFactor * uFresnelStrength * (0.72 + vPortraitDepth * 0.34);
 
         // Deep ambient presence dim behind scrolled sections past Hero
         outgoingLight *= (1.0 - uPortraitDim * 0.84);
@@ -518,7 +517,7 @@ export function createChromeWorld(options: ChromeWorldOptions): ChromeWorldContr
       #include <opaque_fragment>`
     );
   };
-  portraitMat.customProgramCacheKey = () => "v3-steven-3d-portrait-relief";
+  portraitMat.customProgramCacheKey = () => "v4-steven-3d-portrait-relief";
   disposablesMat.push(portraitMat);
 
   const portraitMesh = new THREE.Mesh(portraitGeo, portraitMat);
